@@ -34,39 +34,94 @@ function normalizeWish(row) {
   };
 }
 
-function PersonCard({ person, role, childLabel }) {
-  return (
-    <div className="group relative overflow-hidden rounded-4xl border border-sky-100 bg-white/95 p-7 text-center shadow-[0_25px_80px_rgba(15,23,42,0.07)] backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-[0_30px_100px_rgba(14,116,144,0.14)]">
-      <div className="absolute -right-20 -top-20 h-44 w-44 rounded-full bg-sky-100 blur-3xl" />
-      <div className="absolute -bottom-20 -left-20 h-44 w-44 rounded-full bg-blue-100 blur-3xl" />
+function classNames(...items) {
+  return items.filter(Boolean).join(" ");
+}
 
-      <div className="relative mx-auto h-52 w-52 overflow-hidden rounded-full bg-linear-to-br from-sky-100 via-white to-blue-100 p-2 shadow-xl ring-1 ring-sky-100">
+function FloatingParticles({ light = false }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {Array.from({ length: 18 }).map((_, index) => (
+        <span
+          key={index}
+          className={classNames(
+            "particle absolute rounded-full",
+            light ? "bg-white/45" : "bg-sky-300/35"
+          )}
+          style={{
+            left: `${(index * 17 + 9) % 100}%`,
+            top: `${(index * 23 + 7) % 100}%`,
+            width: `${6 + (index % 4) * 3}px`,
+            height: `${6 + (index % 4) * 3}px`,
+            animationDelay: `${index * 0.38}s`,
+            animationDuration: `${7 + (index % 5)}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function LuxuryOrnaments({ dark = false }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div
+        className={classNames(
+          "absolute -left-28 top-12 h-80 w-80 rounded-full blur-3xl animate-float-soft",
+          dark ? "bg-sky-300/25" : "bg-sky-300/35"
+        )}
+      />
+      <div
+        className={classNames(
+          "absolute -right-24 top-1/3 h-96 w-96 rounded-full blur-3xl animate-float-slow",
+          dark ? "bg-blue-500/25" : "bg-blue-400/25"
+        )}
+      />
+      <div className="absolute left-1/2 top-8 h-px w-[70vw] -translate-x-1/2 bg-linear-to-r from-transparent via-sky-300/50 to-transparent" />
+      <div className="absolute bottom-12 left-1/2 h-px w-[55vw] -translate-x-1/2 bg-linear-to-r from-transparent via-blue-300/40 to-transparent" />
+    </div>
+  );
+}
+
+function PersonCard({ person, role, childLabel, delay = 0 }) {
+  return (
+    <div
+      data-reveal
+      className="premium-card group relative overflow-hidden rounded-4xl border border-sky-100/80 bg-white/90 p-7 text-center shadow-[0_30px_100px_rgba(14,116,144,0.12)] backdrop-blur-xl transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_35px_120px_rgba(14,116,144,0.2)] md:p-9"
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      <div className="absolute -right-24 -top-24 h-56 w-56 rounded-full bg-sky-200/60 blur-3xl transition duration-700 group-hover:scale-125" />
+      <div className="absolute -bottom-24 -left-24 h-56 w-56 rounded-full bg-blue-200/60 blur-3xl transition duration-700 group-hover:scale-125" />
+      <div className="absolute inset-0 bg-[linear-gradient(120deg,transparent,rgba(255,255,255,0.75),transparent)] opacity-0 transition duration-700 group-hover:translate-x-full group-hover:opacity-70" />
+
+      <div className="relative mx-auto h-56 w-56 overflow-hidden rounded-full bg-linear-to-br from-sky-100 via-white to-blue-100 p-2 shadow-2xl ring-1 ring-sky-100 md:h-64 md:w-64">
+        <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_120deg,transparent,#7dd3fc,transparent,#2563eb,transparent)] opacity-60 animate-spin-luxury" />
         <img
-          className="h-full w-full rounded-full object-cover transition duration-500 group-hover:scale-105"
+          className="relative h-full w-full rounded-full object-cover transition duration-700 group-hover:scale-110"
           src={person.photo}
           alt={person.fullName}
         />
       </div>
 
-      <p className="relative mt-6 text-xs font-bold uppercase tracking-[0.3em] text-sky-600">
+      <p className="relative mt-7 text-xs font-black uppercase tracking-[0.36em] text-sky-700">
         {role}
       </p>
 
-      <h3 className="relative mt-3 font-serif text-3xl font-bold text-slate-900 md:text-4xl">
+      <h3 className="relative mt-3 font-serif text-3xl font-black text-slate-950 md:text-5xl">
         {person.fullName}
       </h3>
 
       <p className="relative mt-4 text-slate-500">{person.childOrder}</p>
 
-      <p className="relative mx-auto mt-3 max-w-md leading-7 text-slate-600">
+      <p className="relative mx-auto mt-3 max-w-md leading-8 text-slate-600">
         {childLabel} dari pasangan
         <br />
-        <span className="font-semibold text-slate-800">{person.father}</span>
+        <span className="font-bold text-slate-900">{person.father}</span>
         {" & "}
-        <span className="font-semibold text-slate-800">{person.mother}</span>
+        <span className="font-bold text-slate-900">{person.mother}</span>
       </p>
 
-      <div className="relative mt-5 inline-flex items-center gap-2 rounded-full border border-sky-100 bg-sky-50 px-4 py-2 text-sm font-medium text-sky-700">
+      <div className="relative mt-6 inline-flex items-center gap-2 rounded-full border border-sky-100 bg-sky-50/90 px-5 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition duration-300 group-hover:border-sky-200 group-hover:bg-white">
         <AtSign size={16} />
         {person.instagram}
       </div>
@@ -76,43 +131,61 @@ function PersonCard({ person, role, childLabel }) {
 
 function LoveStoryCard({ item, index }) {
   return (
-    <div className="rounded-4xl border border-sky-100 bg-white/90 p-7 shadow-[0_20px_70px_rgba(15,23,42,0.06)] backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-[0_25px_90px_rgba(14,116,144,0.13)]">
-      <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-sky-100 font-bold text-sky-700 ring-8 ring-sky-50">
-        {index + 1}
+    <div
+      data-reveal
+      className="group relative overflow-hidden rounded-4xl border border-sky-100/80 bg-white/90 p-7 shadow-[0_25px_90px_rgba(14,116,144,0.1)] backdrop-blur-xl transition-all duration-500 hover:-translate-y-2 hover:border-sky-200 hover:shadow-[0_35px_110px_rgba(14,116,144,0.18)]"
+      style={{ transitionDelay: `${index * 110}ms` }}
+    >
+      <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-transparent via-sky-500 to-transparent opacity-70" />
+      <div className="absolute -right-16 -top-16 h-36 w-36 rounded-full bg-sky-200/70 blur-3xl transition duration-500 group-hover:scale-125" />
+      <div className="relative inline-flex h-14 w-14 items-center justify-center rounded-full bg-linear-to-br from-sky-500 to-blue-700 font-black text-white shadow-xl shadow-sky-700/25 ring-8 ring-sky-50">
+        {String(index + 1).padStart(2, "0")}
       </div>
 
-      <p className="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-sky-600">
+      <p className="relative mt-7 text-sm font-black uppercase tracking-[0.24em] text-sky-700">
         {item.date}
       </p>
 
-      <h3 className="mt-2 font-serif text-2xl font-bold text-slate-900">
+      <h3 className="relative mt-2 font-serif text-2xl font-black text-slate-950">
         {item.title}
       </h3>
 
-      <p className="mt-4 leading-7 text-slate-600">{item.description}</p>
+      <p className="relative mt-4 leading-8 text-slate-600">{item.description}</p>
     </div>
   );
 }
 
 function GalleryItem({ image, index }) {
   return (
-    <div className="group overflow-hidden rounded-4xl bg-sky-100 shadow-[0_20px_70px_rgba(15,23,42,0.08)] ring-1 ring-sky-100">
+    <div
+      data-reveal
+      className="group gallery-card relative overflow-hidden rounded-4xl bg-sky-100 shadow-[0_25px_90px_rgba(15,23,42,0.14)] ring-1 ring-sky-100/80"
+      style={{ transitionDelay: `${index * 70}ms` }}
+    >
       <img
         src={image}
         alt={`Galeri ${index + 1}`}
-        className="h-80 w-full object-cover transition duration-700 group-hover:scale-110"
+        className="h-80 w-full object-cover transition duration-1200 group-hover:scale-[1.15]"
       />
+      <div className="absolute inset-0 bg-linear-to-t from-slate-950/55 via-transparent to-white/5 opacity-0 transition duration-500 group-hover:opacity-100" />
+      <div className="absolute bottom-4 left-4 right-4 translate-y-5 rounded-2xl border border-white/20 bg-white/15 px-4 py-3 text-sm font-bold text-white opacity-0 shadow-xl backdrop-blur-md transition duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+        Moment {String(index + 1).padStart(2, "0")}
+      </div>
     </div>
   );
 }
 
-function WishCard({ wish }) {
+function WishCard({ wish, index = 0 }) {
   return (
-    <div className="rounded-3xl border border-sky-50 bg-white p-5 shadow-sm">
+    <div
+      data-reveal
+      className="group rounded-[1.6rem] border border-sky-50 bg-white/95 p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-sky-100 hover:shadow-[0_18px_60px_rgba(14,116,144,0.12)]"
+      style={{ transitionDelay: `${Math.min(index * 40, 300)}ms` }}
+    >
       <div className="flex items-center justify-between gap-3">
-        <strong className="text-slate-900">{wish.name}</strong>
+        <strong className="text-slate-950">{wish.name}</strong>
 
-        <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">
+        <span className="rounded-full bg-linear-to-r from-sky-50 to-blue-50 px-3 py-1 text-xs font-bold text-sky-800 ring-1 ring-sky-100">
           {wish.attendance}
         </span>
       </div>
@@ -120,9 +193,7 @@ function WishCard({ wish }) {
       <p className="mt-3 leading-7 text-slate-600">{wish.message}</p>
 
       {wish.guestTotal !== undefined && wish.guestTotal !== null && (
-        <p className="mt-3 text-sm text-slate-400">
-          Jumlah tamu: {wish.guestTotal}
-        </p>
+        <p className="mt-3 text-sm text-slate-400">Jumlah tamu: {wish.guestTotal}</p>
       )}
     </div>
   );
@@ -141,6 +212,8 @@ export default function App() {
 
   const [isOpen, setIsOpen] = useState(false);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [isAutoScrolling, setIsAutoScrolling] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [copied, setCopied] = useState(false);
   const [guestName, setGuestName] = useState("Tamu Undangan");
 
@@ -184,12 +257,7 @@ export default function App() {
       const distance = weddingDate.getTime() - new Date().getTime();
 
       if (distance <= 0) {
-        setTimeLeft({
-          days: 0,
-          hours: 0,
-          minutes: 0,
-          seconds: 0,
-        });
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
         return;
       }
 
@@ -202,7 +270,6 @@ export default function App() {
     };
 
     updateCountdown();
-
     const timer = setInterval(updateCountdown, 1000);
 
     return () => clearInterval(timer);
@@ -237,6 +304,62 @@ export default function App() {
     fetchWishes();
   }, []);
 
+  useEffect(() => {
+    const handleScroll = () => {
+      const page = document.documentElement;
+      const maxScroll = Math.max(page.scrollHeight - window.innerHeight, 1);
+      setScrollProgress(Math.min((window.scrollY / maxScroll) * 100, 100));
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll);
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const revealItems = document.querySelectorAll("[data-reveal]");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("reveal-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -70px 0px" }
+    );
+
+    revealItems.forEach((item) => observer.observe(item));
+
+    return () => observer.disconnect();
+  }, [isOpen, wishes.length]);
+
+  useEffect(() => {
+    if (!isAutoScrolling) return;
+
+    const interval = setInterval(() => {
+      const page = document.documentElement;
+      const maxScroll = page.scrollHeight - window.innerHeight;
+
+      if (window.scrollY >= maxScroll - 8) {
+        setIsAutoScrolling(false);
+        return;
+      }
+
+      window.scrollBy({ top: 1.4, behavior: "auto" });
+    }, 16);
+
+    return () => clearInterval(interval);
+  }, [isAutoScrolling]);
+
   const playMusic = async () => {
     if (!audioRef.current) return;
 
@@ -251,6 +374,7 @@ export default function App() {
 
   const handleOpenInvitation = async () => {
     setIsOpen(true);
+    window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 50);
     await playMusic();
   };
 
@@ -349,6 +473,12 @@ export default function App() {
     }
   };
 
+  const scrollToSection = (id) => {
+    const section = document.getElementById(id);
+    if (!section) return;
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <>
       <audio ref={audioRef} src={invitationData.media.music} loop />
@@ -358,39 +488,41 @@ export default function App() {
           <img
             src={invitationData.media.cover}
             alt="Cover Wedding"
-            className="absolute inset-0 h-full w-full object-cover opacity-45"
+            className="absolute inset-0 h-full w-full scale-105 object-cover opacity-45 animate-kenburns"
           />
 
-          <div className="absolute inset-0 bg-slate-950/65" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#7dd3fc_0%,transparent_34%),radial-gradient(circle_at_bottom,#1d4ed8_0%,transparent_36%)] opacity-45" />
-          <div className="absolute left-1/2 top-10 h-80 w-80 -translate-x-1/2 rounded-full bg-sky-300/20 blur-3xl" />
+          <div className="absolute inset-0 bg-slate-950/70" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#7dd3fc_0%,transparent_34%),radial-gradient(circle_at_bottom,#1d4ed8_0%,transparent_38%)] opacity-60" />
+          <div className="absolute inset-0 bg-[linear-gradient(115deg,transparent_0%,rgba(255,255,255,0.11)_42%,transparent_55%)] animate-shimmer-slow" />
+          <LuxuryOrnaments dark />
+          <FloatingParticles light />
 
           <section className="relative flex min-h-screen items-center justify-center px-6 py-16 text-center">
-            <div className="mx-auto max-w-4xl">
-              <div className="mx-auto mb-8 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2 text-sm font-medium shadow-xl backdrop-blur">
-                <Sparkles size={16} />
+            <div className="mx-auto max-w-4xl animate-rise-in">
+              <div className="mx-auto mb-8 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2 text-sm font-bold shadow-xl backdrop-blur-md">
+                <Sparkles size={16} className="animate-pulse" />
                 Wedding Invitation
               </div>
 
-              <p className="text-sm font-semibold uppercase tracking-[0.45em] text-sky-100">
+              <p className="text-sm font-black uppercase tracking-[0.5em] text-sky-100">
                 The Wedding of
               </p>
 
-              <h1 className="mt-5 font-serif text-5xl font-bold leading-tight md:text-8xl">
+              <h1 className="mt-5 font-serif text-5xl font-black leading-tight drop-shadow-2xl md:text-8xl">
                 {groom.fullName}
-                <span className="block bg-linear-to-r from-sky-100 via-white to-blue-100 bg-clip-text text-transparent">
+                <span className="block bg-linear-to-r from-sky-100 via-white to-blue-100 bg-clip-text text-transparent animate-text-glow">
                   &
                 </span>
                 {bride.fullName}
               </h1>
 
-              <div className="mx-auto mt-8 h-px w-32 bg-linear-to-r from-transparent via-sky-200 to-transparent" />
+              <div className="mx-auto mt-8 h-px w-40 bg-linear-to-r from-transparent via-sky-200 to-transparent" />
 
               <p className="mx-auto mt-7 max-w-xl text-base leading-8 text-white/80 md:text-lg">
                 Kepada Yth. Bapak/Ibu/Saudara/i
               </p>
 
-              <div className="mx-auto mt-4 inline-flex rounded-full border border-white/25 bg-white/15 px-8 py-4 text-lg font-semibold shadow-xl backdrop-blur md:text-xl">
+              <div className="mx-auto mt-4 inline-flex rounded-full border border-white/30 bg-white/15 px-8 py-4 text-lg font-black shadow-2xl backdrop-blur-md md:text-xl">
                 {guestName}
               </div>
 
@@ -401,7 +533,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenInvitation}
-                className="mx-auto mt-10 inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 font-bold text-slate-900 shadow-2xl shadow-sky-950/30 transition duration-300 hover:-translate-y-1 hover:bg-sky-50"
+                className="press-effect btn-shine mx-auto mt-10 inline-flex items-center gap-2 overflow-hidden rounded-full bg-white px-9 py-4 font-black text-slate-950 shadow-2xl shadow-sky-950/30 transition duration-300 hover:-translate-y-1 hover:bg-sky-50"
               >
                 <Sparkles size={18} />
                 Buka Undangan
@@ -410,41 +542,85 @@ export default function App() {
           </section>
         </main>
       ) : (
-        <main className="min-h-screen bg-[#f7fcff] text-slate-800">
-          <button
-            type="button"
-            onClick={toggleMusic}
-            className="fixed bottom-5 right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-xl shadow-sky-900/20 transition duration-300 hover:scale-105 hover:bg-sky-900"
-            aria-label="Toggle music"
-          >
-            {isMusicPlaying ? (
-              <PauseCircle size={28} />
-            ) : (
-              <PlayCircle size={28} />
-            )}
-          </button>
+        <main className="min-h-screen overflow-hidden bg-[#f4fbff] text-slate-800">
+          <div className="fixed left-0 top-0 z-60 h-1 w-full bg-slate-950/5">
+            <div
+              className="h-full rounded-r-full bg-linear-to-r from-sky-400 via-blue-600 to-sky-300 shadow-[0_0_18px_rgba(14,165,233,0.7)] transition-all duration-150"
+              style={{ width: `${scrollProgress}%` }}
+            />
+          </div>
 
-          <section className="relative min-h-screen overflow-hidden">
+          <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={toggleMusic}
+              className={classNames(
+                "press-effect group relative inline-flex h-14 w-14 items-center justify-center rounded-full bg-slate-950 text-white shadow-xl shadow-sky-900/25 transition duration-300 hover:scale-105 hover:bg-sky-900",
+                isMusicPlaying && "music-playing"
+              )}
+              aria-label="Toggle music"
+            >
+              <span className="absolute inset-0 rounded-full border border-sky-300/40" />
+              {isMusicPlaying ? <PauseCircle size={28} /> : <PlayCircle size={28} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAutoScrolling((prev) => !prev)}
+              className="press-effect inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-white/90 text-sky-900 shadow-xl shadow-sky-900/15 backdrop-blur-md transition duration-300 hover:scale-105 hover:bg-sky-50"
+              aria-label="Auto scroll"
+              title="Auto scroll"
+            >
+              {isAutoScrolling ? <PauseCircle size={26} /> : <PlayCircle size={26} />}
+            </button>
+          </div>
+
+          <nav className="fixed left-1/2 top-5 z-50 hidden -translate-x-1/2 rounded-full border border-white/50 bg-white/75 px-3 py-2 shadow-xl shadow-sky-900/10 backdrop-blur-xl md:block">
+            <div className="flex items-center gap-1 text-xs font-black text-slate-600">
+              {[
+                ["home", "Home"],
+                ["couple", "Mempelai"],
+                ["acara", "Acara"],
+                ["gallery", "Galeri"],
+                ["rsvp", "RSVP"],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => scrollToSection(id)}
+                  className="rounded-full px-4 py-2 transition duration-300 hover:bg-sky-100 hover:text-sky-900"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          <section id="home" className="relative min-h-screen overflow-hidden">
             <img
               src={invitationData.media.hero}
               alt="Hero Wedding"
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full scale-105 object-cover animate-kenburns"
             />
 
-            <div className="absolute inset-0 bg-slate-950/55" />
-            <div className="absolute inset-0 bg-linear-to-b from-slate-950/10 via-slate-950/30 to-[#f7fcff]" />
-            <div className="absolute right-0 top-0 h-96 w-96 rounded-full bg-sky-300/25 blur-3xl" />
+            <div className="absolute inset-0 bg-slate-950/58" />
+            <div className="absolute inset-0 bg-linear-to-b from-slate-950/20 via-slate-950/35 to-[#f4fbff]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_82%_18%,rgba(56,189,248,0.35),transparent_32%),radial-gradient(circle_at_15%_70%,rgba(37,99,235,0.28),transparent_30%)]" />
+            <LuxuryOrnaments dark />
+            <FloatingParticles light />
 
             <div className="relative mx-auto flex min-h-screen max-w-6xl items-center px-6 py-24">
-              <div className="max-w-3xl text-white">
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-sm font-medium shadow-xl backdrop-blur">
-                  <Heart size={16} />
+              <div className="max-w-3xl text-white" data-reveal>
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-sm font-bold shadow-xl backdrop-blur-md">
+                  <Heart size={16} className="animate-heartbeat" />
                   Wedding Invitation
                 </div>
 
-                <h1 className="mt-6 font-serif text-5xl font-bold leading-tight md:text-7xl">
+                <h1 className="mt-6 font-serif text-5xl font-black leading-tight drop-shadow-2xl md:text-7xl lg:text-8xl">
                   {groom.fullName}
-                  <span className="block text-sky-100">&</span>
+                  <span className="block bg-linear-to-r from-sky-100 via-white to-blue-200 bg-clip-text text-transparent">
+                    &
+                  </span>
                   {bride.fullName}
                 </h1>
 
@@ -453,94 +629,103 @@ export default function App() {
                 </p>
 
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-slate-900 shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("acara")}
+                    className="press-effect inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 font-bold text-slate-950 shadow-xl transition duration-300 hover:-translate-y-1 hover:bg-sky-50"
+                  >
                     <CalendarDays size={18} />
                     {invitationData.event.akad.dayDate}
-                  </span>
+                  </button>
 
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-slate-900 shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("acara")}
+                    className="press-effect inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-5 py-3 font-bold text-white shadow-xl backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-white/25"
+                  >
                     <MapPin size={18} />
-                    {invitationData.event.akad.address}
-                  </span>
+                    Lihat Lokasi
+                  </button>
                 </div>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => scrollToSection("countdown")}
+              className="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-center text-xs font-bold uppercase tracking-[0.32em] text-white/75"
+            >
+              <span className="mb-3 block">Scroll</span>
+              <span className="mx-auto block h-10 w-6 rounded-full border border-white/40 p-1">
+                <span className="block h-2 w-2 rounded-full bg-white animate-scroll-dot" />
+              </span>
+            </button>
           </section>
 
-          <section className="px-6 py-20">
-            <div className="mx-auto max-w-5xl">
+          <section id="countdown" className="relative px-6 py-24">
+            <LuxuryOrnaments />
+            <div className="relative mx-auto max-w-5xl">
               <SectionTitle
                 label="Countdown"
                 title="Menuju Hari Bahagia"
                 description="Dengan penuh kebahagiaan, kami mengundang Anda untuk hadir di hari istimewa kami."
               />
 
-              <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
-                <CountdownBox label="Hari" value={timeLeft.days} />
-                <CountdownBox label="Jam" value={timeLeft.hours} />
-                <CountdownBox label="Menit" value={timeLeft.minutes} />
-                <CountdownBox label="Detik" value={timeLeft.seconds} />
+              <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-4">
+                <CountdownBox label="Hari" value={timeLeft.days} delay={0} />
+                <CountdownBox label="Jam" value={timeLeft.hours} delay={90} />
+                <CountdownBox label="Menit" value={timeLeft.minutes} delay={180} />
+                <CountdownBox label="Detik" value={timeLeft.seconds} delay={270} />
               </div>
             </div>
           </section>
 
-          <section className="relative overflow-hidden bg-white px-6 py-20">
+          <section className="relative overflow-hidden bg-white px-6 py-24">
             <img
               src={invitationData.media.gallery[2]}
               alt="Background quote"
               className="absolute inset-0 h-full w-full object-cover opacity-10"
             />
+            <div className="absolute inset-0 bg-linear-to-b from-white via-sky-50/80 to-white" />
+            <FloatingParticles />
 
-            <div className="absolute inset-0 bg-linear-to-b from-white via-sky-50/70 to-white" />
-
-            <div className="relative mx-auto max-w-4xl rounded-4xl border border-sky-100 bg-white/85 p-8 text-center shadow-[0_25px_90px_rgba(14,116,144,0.09)] backdrop-blur md:p-12">
-              <div className="mx-auto mb-6 h-px w-24 bg-linear-to-r from-transparent via-sky-400 to-transparent" />
-
+            <div
+              data-reveal
+              className="relative mx-auto max-w-4xl rounded-[2.2rem] border border-sky-100 bg-white/85 p-8 text-center shadow-[0_30px_110px_rgba(14,116,144,0.14)] backdrop-blur-xl md:p-12"
+            >
+              <Sparkles className="mx-auto mb-6 text-sky-700 animate-pulse" size={34} />
+              <div className="mx-auto mb-6 h-px w-28 bg-linear-to-r from-transparent via-sky-500 to-transparent" />
               <p className="font-serif text-2xl leading-10 text-slate-700 md:text-3xl">
-                “{invitationData.text.quote}”
+                "{invitationData.text.quote}"
               </p>
-
-              <p className="mt-5 font-semibold text-sky-700">
-                {invitationData.text.quoteSource}
-              </p>
+              <p className="mt-5 font-black text-sky-800">{invitationData.text.quoteSource}</p>
             </div>
           </section>
 
-          <section className="px-6 py-20">
-            <div className="mx-auto max-w-6xl">
+          <section id="couple" className="relative px-6 py-24">
+            <LuxuryOrnaments />
+            <div className="relative mx-auto max-w-6xl">
               <SectionTitle
                 label="Mempelai"
                 title="Bride & Groom"
                 description="Dua hati yang dipersatukan dalam ikatan suci pernikahan."
               />
 
-              <div className="mt-12 grid gap-7 md:grid-cols-2">
-                <PersonCard
-                  person={groom}
-                  role="Mempelai Pria"
-                  childLabel="Putra"
-                />
-
-                <PersonCard
-                  person={bride}
-                  role="Mempelai Wanita"
-                  childLabel="Putri"
-                />
+              <div className="mt-14 grid gap-7 md:grid-cols-2">
+                <PersonCard person={groom} role="Mempelai Pria" childLabel="Putra" delay={0} />
+                <PersonCard person={bride} role="Mempelai Wanita" childLabel="Putri" delay={130} />
               </div>
             </div>
           </section>
 
-          <section
-            id="acara"
-            className="relative overflow-hidden bg-white px-6 py-20"
-          >
+          <section id="acara" className="relative overflow-hidden bg-white px-6 py-24">
             <img
               src={invitationData.media.gallery[3]}
               alt="Background acara"
               className="absolute inset-0 h-full w-full object-cover opacity-10"
             />
-
-            <div className="absolute inset-0 bg-white/85" />
+            <div className="absolute inset-0 bg-white/88" />
+            <LuxuryOrnaments />
 
             <div className="relative mx-auto max-w-6xl">
               <SectionTitle
@@ -549,21 +734,21 @@ export default function App() {
                 description={invitationData.text.closing}
               />
 
-              <div className="mt-12 grid gap-7 md:grid-cols-2">
-                <EventCard event={invitationData.event.akad} />
-                <EventCard event={invitationData.event.reception} />
+              <div className="mt-14 grid gap-7 md:grid-cols-2">
+                <EventCard event={invitationData.event.akad} delay={0} />
+                <EventCard event={invitationData.event.reception} delay={130} />
               </div>
             </div>
           </section>
 
-          <section className="relative overflow-hidden px-6 py-20">
+          <section className="relative overflow-hidden px-6 py-24">
             <img
               src={invitationData.media.gallery[4]}
               alt="Background love story"
               className="absolute inset-0 h-full w-full object-cover opacity-10"
             />
-
-            <div className="absolute inset-0 bg-[#f7fcff]/90" />
+            <div className="absolute inset-0 bg-[#f4fbff]/92" />
+            <FloatingParticles />
 
             <div className="relative mx-auto max-w-6xl">
               <SectionTitle
@@ -572,7 +757,7 @@ export default function App() {
                 description="Setiap perjalanan memiliki cerita. Inilah kisah singkat perjalanan kami."
               />
 
-              <div className="mt-12 grid gap-6 md:grid-cols-4">
+              <div className="mt-14 grid gap-6 md:grid-cols-4">
                 {invitationData.loveStory.map((item, index) => (
                   <LoveStoryCard key={item.title} item={item} index={index} />
                 ))}
@@ -580,15 +765,16 @@ export default function App() {
             </div>
           </section>
 
-          <section className="bg-white px-6 py-20">
-            <div className="mx-auto max-w-6xl">
+          <section id="gallery" className="relative bg-white px-6 py-24">
+            <LuxuryOrnaments />
+            <div className="relative mx-auto max-w-6xl">
               <SectionTitle
                 label="Galeri"
                 title="Momen Bahagia"
                 description="Beberapa kenangan indah yang menjadi bagian dari perjalanan kami."
               />
 
-              <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {invitationData.media.gallery.map((image, index) => (
                   <GalleryItem key={image} image={image} index={index} />
                 ))}
@@ -596,77 +782,76 @@ export default function App() {
             </div>
           </section>
 
-          <section className="relative overflow-hidden px-6 py-20">
+          <section className="relative overflow-hidden px-6 py-24">
             <img
               src={invitationData.media.gallery[5]}
               alt="Background gift"
               className="absolute inset-0 h-full w-full object-cover opacity-10"
             />
+            <div className="absolute inset-0 bg-linear-to-b from-[#f4fbff] via-white/90 to-[#f4fbff]" />
+            <FloatingParticles />
 
-            <div className="absolute inset-0 bg-linear-to-b from-[#f7fcff] via-white/85 to-[#f7fcff]" />
+            <div
+              data-reveal
+              className="premium-card relative mx-auto max-w-3xl overflow-hidden rounded-[2.2rem] border border-sky-100 bg-white/95 p-8 text-center shadow-[0_30px_110px_rgba(14,116,144,0.16)] backdrop-blur-xl md:p-10"
+            >
+              <div className="absolute -right-20 -top-20 h-52 w-52 rounded-full bg-sky-200/70 blur-3xl" />
+              <Gift className="relative mx-auto text-sky-800 animate-float-soft" size={40} />
 
-            <div className="relative mx-auto max-w-3xl rounded-4xl border border-sky-100 bg-white/95 p-8 text-center shadow-[0_25px_90px_rgba(14,116,144,0.1)] backdrop-blur md:p-10">
-              <Gift className="mx-auto text-sky-700" size={36} />
-
-              <h2 className="mt-4 font-serif text-4xl font-bold text-slate-900">
+              <h2 className="relative mt-4 font-serif text-4xl font-black text-slate-950 md:text-5xl">
                 Wedding Gift
               </h2>
 
-              <p className="mx-auto mt-4 max-w-xl leading-7 text-slate-600">
-                Doa restu Anda merupakan hadiah terindah bagi kami. Namun
-                apabila ingin memberikan tanda kasih, dapat melalui rekening
-                berikut.
+              <p className="relative mx-auto mt-4 max-w-xl leading-8 text-slate-600">
+                Doa restu Anda merupakan hadiah terindah bagi kami. Namun apabila ingin memberikan tanda kasih, dapat melalui rekening berikut.
               </p>
 
-              <div className="mx-auto mt-7 max-w-md rounded-3xl border border-sky-100 bg-sky-50/80 p-6 shadow-sm">
-                <p className="text-sm uppercase tracking-widest text-slate-500">
+              <div className="relative mx-auto mt-8 max-w-md rounded-[1.7rem] border border-sky-100 bg-linear-to-br from-sky-50 to-white p-6 shadow-sm">
+                <p className="text-sm font-bold uppercase tracking-widest text-slate-500">
                   {invitationData.gift.bank}
                 </p>
 
-                <p className="mt-2 text-2xl font-bold tracking-wide text-slate-900">
+                <p className="mt-2 text-2xl font-black tracking-wide text-slate-950">
                   {invitationData.gift.accountNumber}
                 </p>
 
-                <p className="mt-1 text-slate-500">
-                  a.n. {invitationData.gift.accountName}
-                </p>
+                <p className="mt-1 text-slate-500">a.n. {invitationData.gift.accountName}</p>
 
                 <button
                   type="button"
                   onClick={copyAccount}
-                  className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-sky-700 px-6 py-3 font-semibold text-white shadow-lg shadow-sky-900/15 transition duration-300 hover:-translate-y-0.5 hover:bg-sky-800"
+                  className="press-effect btn-shine mt-5 inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-sky-800 px-7 py-3 font-black text-white shadow-lg shadow-sky-900/20 transition duration-300 hover:-translate-y-1 hover:bg-blue-900"
                 >
                   {copied ? <Check size={18} /> : <Copy size={18} />}
                   {copied ? "Tersalin" : "Salin Nomor"}
                 </button>
               </div>
 
-              <p className="mt-6 text-sm text-slate-500">
+              <p className="relative mt-6 text-sm text-slate-500">
                 Alamat kirim kado: {invitationData.gift.giftAddress}
               </p>
             </div>
           </section>
 
-          <section className="bg-white px-6 py-20">
-            <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
-              <div className="rounded-4xl border border-sky-100 bg-sky-50/70 p-8 shadow-[0_25px_90px_rgba(14,116,144,0.08)]">
-                <Music className="mb-4 text-sky-700" size={32} />
+          <section id="rsvp" className="relative bg-white px-6 py-24">
+            <LuxuryOrnaments />
+            <div className="relative mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
+              <div data-reveal className="rounded-[2.2rem] border border-sky-100 bg-linear-to-br from-sky-50 via-white to-blue-50/70 p-8 shadow-[0_30px_110px_rgba(14,116,144,0.13)]">
+                <Music className="mb-4 text-sky-800 animate-float-soft" size={34} />
 
-                <h2 className="font-serif text-4xl font-bold text-slate-900">
+                <h2 className="font-serif text-4xl font-black text-slate-950 md:text-5xl">
                   RSVP & Ucapan
                 </h2>
 
-                <p className="mt-4 leading-7 text-slate-600">
+                <p className="mt-4 leading-8 text-slate-600">
                   Silakan kirimkan doa terbaik serta konfirmasi kehadiran Anda.
                 </p>
 
-                <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+                <form onSubmit={handleSubmit} className="mt-8 space-y-4">
                   <input
                     value={formData.name}
-                    onChange={(event) =>
-                      setFormData({ ...formData, name: event.target.value })
-                    }
-                    className="w-full rounded-2xl border border-sky-100 bg-white px-5 py-4 text-slate-800 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                    onChange={(event) => setFormData({ ...formData, name: event.target.value })}
+                    className="luxury-input"
                     placeholder="Nama Anda"
                     disabled={isSubmitting}
                   />
@@ -685,7 +870,7 @@ export default function App() {
                             : formData.guestTotal,
                       })
                     }
-                    className="w-full rounded-2xl border border-sky-100 bg-white px-5 py-4 text-slate-800 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                    className="luxury-input"
                     disabled={isSubmitting}
                   >
                     <option>Hadir</option>
@@ -697,26 +882,16 @@ export default function App() {
                     min="0"
                     max="10"
                     value={formData.guestTotal}
-                    onChange={(event) =>
-                      setFormData({
-                        ...formData,
-                        guestTotal: event.target.value,
-                      })
-                    }
-                    className="w-full rounded-2xl border border-sky-100 bg-white px-5 py-4 text-slate-800 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                    onChange={(event) => setFormData({ ...formData, guestTotal: event.target.value })}
+                    className="luxury-input"
                     placeholder="Jumlah tamu yang hadir"
                     disabled={isSubmitting}
                   />
 
                   <textarea
                     value={formData.message}
-                    onChange={(event) =>
-                      setFormData({
-                        ...formData,
-                        message: event.target.value,
-                      })
-                    }
-                    className="min-h-32 w-full rounded-2xl border border-sky-100 bg-white px-5 py-4 text-slate-800 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                    onChange={(event) => setFormData({ ...formData, message: event.target.value })}
+                    className="luxury-input min-h-32 resize-none"
                     placeholder="Tulis ucapan dan doa"
                     disabled={isSubmitting}
                   />
@@ -724,7 +899,7 @@ export default function App() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-7 py-4 font-semibold text-white shadow-lg shadow-sky-900/10 transition duration-300 hover:-translate-y-0.5 hover:bg-sky-900 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="press-effect btn-shine inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-slate-950 px-7 py-4 font-black text-white shadow-lg shadow-sky-900/15 transition duration-300 hover:-translate-y-1 hover:bg-sky-950 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Send size={18} />
                     {isSubmitting ? "Mengirim..." : "Kirim Ucapan"}
@@ -732,28 +907,28 @@ export default function App() {
                 </form>
               </div>
 
-              <div className="rounded-4xl border border-sky-100 bg-sky-50/70 p-8 shadow-[0_25px_90px_rgba(14,116,144,0.08)]">
-                <h3 className="font-serif text-3xl font-bold text-slate-900">
+              <div data-reveal className="rounded-[2.2rem] border border-sky-100 bg-linear-to-br from-sky-50 via-white to-blue-50/70 p-8 shadow-[0_30px_110px_rgba(14,116,144,0.13)]">
+                <h3 className="font-serif text-3xl font-black text-slate-950 md:text-4xl">
                   Doa dari Tamu
                 </h3>
 
                 {wishError && (
-                  <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600">
+                  <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
                     {wishError}
                   </p>
                 )}
 
-                <div className="mt-6 max-h-130 space-y-4 overflow-auto pr-2">
+                <div className="custom-scroll mt-6 max-h-128 space-y-4 overflow-auto pr-2">
                   {isLoadingWishes ? (
-                    <div className="rounded-3xl bg-white p-5 text-slate-500 shadow-sm">
+                    <div className="rounded-[1.6rem] bg-white p-5 text-slate-500 shadow-sm">
                       Memuat ucapan...
                     </div>
                   ) : wishes.length > 0 ? (
-                    wishes.map((wish) => (
-                      <WishCard key={wish.id || wish.name} wish={wish} />
+                    wishes.map((wish, index) => (
+                      <WishCard key={wish.id || wish.name} wish={wish} index={index} />
                     ))
                   ) : (
-                    <div className="rounded-3xl bg-white p-5 text-slate-500 shadow-sm">
+                    <div className="rounded-[1.6rem] bg-white p-5 text-slate-500 shadow-sm">
                       Belum ada ucapan. Jadilah yang pertama mengirim doa.
                     </div>
                   )}
@@ -762,35 +937,33 @@ export default function App() {
             </div>
           </section>
 
-          <footer className="relative overflow-hidden bg-slate-950 px-6 py-20 text-center text-white">
+          <footer className="relative overflow-hidden bg-slate-950 px-6 py-24 text-center text-white">
             <img
               src={invitationData.media.cover}
               alt="Footer Wedding"
-              className="absolute inset-0 h-full w-full object-cover opacity-20"
+              className="absolute inset-0 h-full w-full object-cover opacity-20 animate-kenburns"
             />
 
-            <div className="absolute inset-0 bg-slate-950/75" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#38bdf8_0%,transparent_34%)] opacity-20" />
+            <div className="absolute inset-0 bg-slate-950/80" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#38bdf8_0%,transparent_34%)] opacity-30" />
+            <FloatingParticles light />
 
-            <div className="relative mx-auto max-w-3xl">
-              <p className="text-sm font-semibold uppercase tracking-[0.35em] text-sky-200">
+            <div className="relative mx-auto max-w-3xl" data-reveal>
+              <p className="text-sm font-black uppercase tracking-[0.38em] text-sky-200">
                 Thank You
               </p>
 
-              <h2 className="mt-4 font-serif text-4xl font-bold md:text-5xl">
+              <h2 className="mt-4 font-serif text-4xl font-black md:text-6xl">
                 {groom.fullName} & {bride.fullName}
               </h2>
 
-              <div className="mx-auto mt-6 h-px w-32 bg-linear-to-r from-transparent via-sky-200 to-transparent" />
+              <div className="mx-auto mt-7 h-px w-36 bg-linear-to-r from-transparent via-sky-200 to-transparent" />
 
-              <p className="mx-auto mt-6 max-w-xl leading-7 text-white/75">
-                Terima kasih atas doa dan restu yang diberikan. Kehadiran Anda
-                menjadi kebahagiaan dan kehormatan bagi kami sekeluarga.
+              <p className="mx-auto mt-7 max-w-xl leading-8 text-white/75">
+                Terima kasih atas doa dan restu yang diberikan. Kehadiran Anda menjadi kebahagiaan dan kehormatan bagi kami sekeluarga.
               </p>
 
-              <p className="mt-8 text-sm text-white/45">
-                © 2026 Wedding Invitation
-              </p>
+              <p className="mt-8 text-sm text-white/45">2026 Wedding Invitation</p>
             </div>
           </footer>
         </main>

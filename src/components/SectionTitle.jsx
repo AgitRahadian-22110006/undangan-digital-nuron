@@ -5,20 +5,24 @@ export default function SectionTitle({
   light = false,
 }) {
   return (
-    <div className="mx-auto max-w-2xl text-center">
+    <div data-reveal className="mx-auto max-w-2xl text-center">
       {label && (
-        <p
-          className={`text-xs font-bold uppercase tracking-[0.35em] ${
-            light ? "text-sky-100" : "text-sky-600"
-          }`}
-        >
-          {label}
-        </p>
+        <div className="mb-3 inline-flex items-center gap-3">
+          <span className={`h-px w-8 ${light ? "bg-sky-100/60" : "bg-sky-400/70"}`} />
+          <p
+            className={`text-xs font-black uppercase tracking-[0.38em] ${
+              light ? "text-sky-100" : "text-sky-700"
+            }`}
+          >
+            {label}
+          </p>
+          <span className={`h-px w-8 ${light ? "bg-sky-100/60" : "bg-sky-400/70"}`} />
+        </div>
       )}
 
       <h2
-        className={`mt-3 font-serif text-4xl font-bold leading-tight md:text-5xl ${
-          light ? "text-white" : "text-slate-900"
+        className={`font-serif text-4xl font-black leading-tight md:text-6xl ${
+          light ? "text-white" : "text-slate-950"
         }`}
       >
         {title}
@@ -26,7 +30,7 @@ export default function SectionTitle({
 
       {description && (
         <p
-          className={`mx-auto mt-4 max-w-xl text-base leading-7 ${
+          className={`mx-auto mt-5 max-w-xl text-base leading-8 ${
             light ? "text-white/75" : "text-slate-600"
           }`}
         >
