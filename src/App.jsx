@@ -265,7 +265,7 @@ export default function App() {
 
   const fadeIn = `transition-opacity duration-1000 delay-500 ${heroIn ? "opacity-100" : "opacity-0"}`;
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  const NAV = [["home", "Home", Heart], ["couple", "Mempelai", Users], ["acara", "Acara", CalendarDays], ["gallery", "Galeri", Images], ["rsvp", "Ucapan", MessageCircle]];
+  const NAV = [["home", "Home", Heart], ["couple", "Mempelai", Users], ["acara", "Acara", CalendarDays], ["gallery", "Galeri", Images], ["gift", "Gift", Gift], ["rsvp", "Ucapan", MessageCircle]];
 
   return (
     <>
@@ -336,7 +336,7 @@ export default function App() {
               <button key={id} onClick={() => jump(id)} className="rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/75 transition hover:bg-gold hover:text-ink">{label}</button>
             ))}
           </nav>
-          <nav className={`pb-safe fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-gold/25 bg-ink/90 backdrop-blur-xl md:hidden ${fadeIn}`}>
+          <nav className={`pb-safe fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-gold/25 bg-ink/90 backdrop-blur-xl md:hidden ${fadeIn}`}>
             {NAV.map(([id, label, Icon]) => (
               <button key={id} onClick={() => jump(id)} className="flex flex-col items-center gap-1 py-2.5 text-[10px] text-white/70 active:text-gold">
                 <Icon size={18} className="text-gold" />{label}
@@ -425,7 +425,7 @@ export default function App() {
             </div>
           </section>
 
-          <section className="bg-ivory px-5 py-20 md:py-28">
+          <section id="gift" className="bg-ivory px-5 py-20 md:py-28">
             <div className="reveal frame paper mx-auto max-w-2xl rounded-4xl px-6 py-12 text-center md:px-12">
               <Gift className="mx-auto text-gold" size={30} />
               <h2 className="mt-3 font-script text-5xl text-ink">Wedding Gift</h2>
