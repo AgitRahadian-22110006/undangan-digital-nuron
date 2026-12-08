@@ -85,6 +85,7 @@ export const invitationData = {
 
   media: {
     cover: "/images/w1.jpg",
+    video: "/video/video_pembuka_undangan.mp4",
     hero: "/images/w8.jpg",
 
     music: "/audio/laguwedding.mp3",
