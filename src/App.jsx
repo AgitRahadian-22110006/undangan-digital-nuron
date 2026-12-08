@@ -479,7 +479,7 @@ export default function App() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.5em] text-gold">Terima Kasih</p>
               <h2 className="gold-text mt-4 font-script text-6xl md:text-8xl">{g.nickName} &amp; {b.nickName}</h2>
               <Divider className="mt-6" />
-              <p className="mx-auto mt-6 max-w-md font-serif text-xl leading-8 text-white/75">Terima kasih atas doa dan restu yang diberikan. Kehadiran Anda adalah kebahagiaan dan kehormatan bagi kami sekeluarga..</p>
+              <p className="mx-auto mt-6 max-w-md font-serif text-xl leading-8 text-white/75">Terima kasih atas doa dan restu yang diberikan. Kehadiran Anda adalah kebahagiaan dan kehormatan bagi kami sekeluarga.</p>
             </div>
           </footer>
         </main>
