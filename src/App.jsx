@@ -73,7 +73,7 @@ function Person({ p, role, child, delay }) {
   return (
     <div className="reveal text-center" style={{ transitionDelay: `${delay}ms` }}>
       <div className="frame mx-auto h-64 w-52 rounded-t-full p-2 md:h-80 md:w-64">
-        <img src={p.photo} alt={p.fullName} loading="lazy" className="h-full w-full rounded-t-full object-cover" />
+        <img src={p.photo} alt={p.fullName} loading="lazy" className="h-full w-full rounded-t-full object-cover object-top" />
       </div>
       <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.4em] text-gold">{role}</p>
       <h3 className="mt-2 font-script text-5xl text-ink md:text-6xl">{p.fullName}</h3>
