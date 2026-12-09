@@ -1,4 +1,5 @@
 export const invitationData = {
+  slug: "demo-nuron", // unik per customer; dipakai untuk memisahkan ucapan di database
   couple: {
     groom: {
       fullName: "Muhamad Adam",
@@ -22,11 +23,11 @@ export const invitationData = {
   },
 
   event: {
-    dateTarget: "2026-05-28T08:00:00+07:00",
+    dateTarget: "2027-01-05T08:00:00+07:00",
 
     akad: {
       title: "Akad Nikah",
-      dayDate: "Kamis, 28 Mei 2026",
+      dayDate: "Selasa, 5 Januari 2027",
       time: "08.00 - 10.00 WIB",
       venue: "Kediaman Mempelai",
       address: "Sidorejo, Pemalang",
@@ -35,7 +36,7 @@ export const invitationData = {
 
     reception: {
       title: "Resepsi Pernikahan",
-      dayDate: "Kamis, 28 Mei 2026",
+      dayDate: "Selasa, 5 Januari 2027",
       time: "11.00 - 14.00 WIB",
       venue: "Kediaman Mempelai",
       address: "Sidorejo, Pemalang",
@@ -77,7 +78,7 @@ export const invitationData = {
     },
     {
       title: "Menikah",
-      date: "2026",
+      date: "2027",
       description:
         "Atas izin Allah SWT dan doa restu keluarga, kami memutuskan untuk menyempurnakan ibadah dalam ikatan pernikahan.",
     },
@@ -113,6 +114,6 @@ export const invitationData = {
   meta: {
     title: "Muhamad Adam & Siti Aisyah | Wedding Invitation",
     description:
-      "Undangan pernikahan Muhamad Adam dan Siti Aisyah, Kamis 28 Mei 2026 di Sidorejo, Pemalang.",
+      "Undangan pernikahan Muhamad Adam dan Siti Aisyah, Selasa 5 Januari 2027 di Sidorejo, Pemalang.",
   },
 };

@@ -6,7 +6,7 @@ import {
 import { invitationData as D } from "./data/invitationData";
 import { supabase } from "./lib/supabaseClient";
 
-const SLUG = "adam-aisyah";
+const SLUG = D.slug || "demo";
 const SHOW_SKIP = true; // false = sembunyikan tombol "Lewati" saat video
 const VIDEO_SECONDS = 59; // durasi video pembuka
 const STALL_LIMIT_S = 20; // jaga-jaga: video macet lebih dari 20 detik → langsung masuk undangan
@@ -72,16 +72,16 @@ function Title({ label, title, desc, light }) {
 function Person({ p, role, child, delay }) {
   return (
     <div className="reveal text-center" style={{ transitionDelay: `${delay}ms` }}>
-      <div className="frame mx-auto h-64 w-52 rounded-t-full p-2 md:h-80 md:w-64">
+      <div className="frame arch-glow mx-auto h-64 w-52 rounded-t-full p-2 md:h-80 md:w-64">
         <img src={p.photo} alt={p.fullName} loading="lazy" className="h-full w-full rounded-t-full object-cover object-top" />
       </div>
       <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.4em] text-gold">{role}</p>
       <h3 className="mt-2 font-script text-5xl text-ink md:text-6xl">{p.fullName}</h3>
       <p className="mt-3 font-serif text-lg leading-7 text-ink/70">
-        {child} dari pasangan<br />
+        {p.childOrder || `${child} dari pasangan`}<br />{p.childOrder && "pasangan "}
         <b className="text-ink">{p.father}</b> &amp; <b className="text-ink">{p.mother}</b>
       </p>
-      <p className="mt-3 text-xs tracking-widest text-gold">{p.instagram}</p>
+      {p.instagram && <p className="mt-3 text-xs tracking-widest text-gold">{p.instagram}</p>}
     </div>
   );
 }
@@ -97,9 +97,11 @@ function EventCard({ e, delay }) {
         <li className="flex items-center justify-center gap-2"><Clock size={18} className="text-gold" />{e.time}</li>
         <li className="pt-1"><b className="text-white">{e.venue}</b><br /><span className="text-white/65">{e.address}</span></li>
       </ul>
+      {e.mapsUrl && (
       <a href={e.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-line mt-7">
-        <MapPin size={16} /> Buka Maps
-      </a>
+          <MapPin size={16} /> Buka Maps
+        </a>
+      )}
     </div>
   );
 }
@@ -165,6 +167,7 @@ export default function App() {
   }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (!supabase) { setLoadingW(false); return; }
     supabase.from("rsvp_wishes").select(COLS).eq("wedding_slug", SLUG).eq("is_approved", true)
       .order("created_at", { ascending: false }).limit(50)
       .then(({ data, error }) => {
@@ -182,6 +185,13 @@ export default function App() {
     document.querySelectorAll(".reveal:not(.in)").forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [stage, wishes.length, loadingW]);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const h = (e) => e.key === "Escape" && setLightbox(null);
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [lightbox]);
 
   const playMusic = async () => {
     const a = audioRef.current;
@@ -246,6 +256,8 @@ export default function App() {
     if (name.length < 2 || name.length > 80) return setNotice({ ok: false, text: "Nama harus 2 sampai 80 karakter." });
     if (message.length < 2 || message.length > 500) return setNotice({ ok: false, text: "Ucapan harus 2 sampai 500 karakter." });
     if (Number.isNaN(total) || total < 0 || total > 10) return setNotice({ ok: false, text: "Jumlah tamu harus antara 0 sampai 10." });
+    if (form.attendance === "Hadir" && total < 1) return setNotice({ ok: false, text: "Jumlah tamu minimal 1 jika Anda hadir." });
+    if (!supabase) return setNotice({ ok: false, text: "Fitur ucapan sedang tidak aktif." });
     setSending(true); setNotice(null);
     const { data, error } = await supabase.from("rsvp_wishes").insert({
       wedding_slug: SLUG, guest_name: name, recipient_name: guest,
@@ -265,7 +277,7 @@ export default function App() {
 
   const fadeIn = `transition-opacity duration-1000 delay-500 ${heroIn ? "opacity-100" : "opacity-0"}`;
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  const NAV = [["home", "Home", Heart], ["couple", "Mempelai", Users], ["acara", "Acara", CalendarDays], ["gallery", "Galeri", Images], ["gift", "Gift", Gift], ["rsvp", "Ucapan", MessageCircle]];
+  const NAV = [["home", "Home", Heart], ["couple", "Mempelai", Users], ["acara", "Acara", CalendarDays], ["gallery", "Galeri", Images], ["gift", "Gift", Gift], ["rsvp", "Ucapan", MessageCircle]].filter(([id]) => id !== "gift" || D.gift?.accountNumber);
 
   return (
     <>
@@ -307,7 +319,7 @@ export default function App() {
 
           <div className="rise-in relative mx-auto w-full max-w-xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">The Wedding of</p>
-            <h1 className="gold-text mt-5 font-script text-7xl leading-[0.95] md:text-9xl">
+            <h1 className="gold-text glow mt-5 font-script text-7xl leading-[0.95] md:text-9xl">
               {g.nickName}
               <span className="block text-5xl text-white/80 md:text-6xl" style={{ WebkitTextFillColor: "initial" }}>&amp;</span>
               {b.nickName}
@@ -315,15 +327,16 @@ export default function App() {
             <Divider className="mt-6" />
             <p className="mt-6 font-serif text-xl tracking-wide text-white/85">{D.event.akad.dayDate}</p>
 
-            <div className="glass frame mx-auto mt-10 rounded-3xl px-6 py-7">
+            <button onClick={openInvitation} className="btn-gold mt-8">
+              <Sparkles size={16} /> Buka Undangan
+            </button>
+
+            <div className="glass frame mx-auto mt-9 rounded-3xl px-6 py-7">
               <p className="font-serif text-lg italic text-white/75">Kepada Yth. Bapak/Ibu/Saudara/i</p>
               <p className="mt-3 wrap-break-word font-serif text-3xl font-semibold text-gold-lt md:text-4xl">{guest}</p>
               <p className="mt-3 text-[11px] text-white/50">Mohon maaf apabila ada kesalahan penulisan nama atau gelar</p>
             </div>
 
-            <button onClick={openInvitation} className="btn-gold mt-9">
-              <Sparkles size={16} /> Buka Undangan
-            </button>
           </div>
         </main>
       )}
@@ -336,7 +349,7 @@ export default function App() {
               <button key={id} onClick={() => jump(id)} className="rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/75 transition hover:bg-gold hover:text-ink">{label}</button>
             ))}
           </nav>
-          <nav className={`pb-safe fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-gold/25 bg-ink/90 backdrop-blur-xl md:hidden ${fadeIn}`}>
+          <nav className={`pb-safe fixed inset-x-0 bottom-0 z-50 grid border-t border-gold/25 bg-ink/90 backdrop-blur-xl md:hidden ${fadeIn}`} style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}>
             {NAV.map(([id, label, Icon]) => (
               <button key={id} onClick={() => jump(id)} className="flex flex-col items-center gap-1 py-2.5 text-[10px] text-white/70 active:text-gold">
                 <Icon size={18} className="text-gold" />{label}
@@ -355,7 +368,7 @@ export default function App() {
             <Particles />
             <div className={`relative max-w-3xl py-24 transition-all duration-1800 ease-out ${heroIn ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">We Are Getting Married</p>
-              <h1 className="gold-text mt-5 font-script text-7xl leading-[0.95] md:text-[9rem]">{g.nickName} <span className="text-white/80" style={{ WebkitTextFillColor: "initial" }}>&amp;</span> {b.nickName}</h1>
+              <h1 className="gold-text glow mt-5 font-script text-7xl leading-[0.95] md:text-[9rem]">{g.nickName} <span className="text-white/80" style={{ WebkitTextFillColor: "initial" }}>&amp;</span> {b.nickName}</h1>
               <Divider className="mt-6" />
               <p className="mx-auto mt-6 max-w-xl font-serif text-xl leading-8 text-white/85 md:text-2xl">{D.text.opening}</p>
               <p className="mt-6 font-serif text-2xl tracking-wide text-gold-lt">{D.event.akad.dayDate}</p>
@@ -389,6 +402,7 @@ export default function App() {
                 </div>
               ))}
             </div>
+            {Object.values(time).every((v) => v === 0) && <p className="relative mt-8 text-center font-serif text-2xl text-gold-lt">Hari bahagia telah tiba. Mohon doa restu Anda.</p>}
           </section>
 
           <section id="acara" className="bg-ink-2 px-5 py-20 md:py-28">
@@ -418,13 +432,14 @@ export default function App() {
             <Title light label="Galeri" title="Momen Bahagia" />
             <div className="mx-auto mt-12 max-w-6xl columns-2 gap-3 md:columns-3 md:gap-4">
               {D.media.gallery.map((src, i) => (
-                <button key={src} onClick={() => setLightbox(src)} className="reveal frame mb-3 block w-full overflow-hidden rounded-2xl p-1.5 md:mb-4">
+                <button key={`${src}-${i}`} onClick={() => setLightbox(src)} className="reveal frame mb-3 block w-full overflow-hidden rounded-2xl p-1.5 md:mb-4">
                   <img src={src} alt={`Galeri ${i + 1}`} loading="lazy" className="w-full rounded-xl object-cover transition duration-700 hover:scale-105" />
                 </button>
               ))}
             </div>
           </section>
 
+          {D.gift?.accountNumber && (
           <section id="gift" className="bg-ivory px-5 py-20 md:py-28">
             <div className="reveal frame paper mx-auto max-w-2xl rounded-4xl px-6 py-12 text-center md:px-12">
               <Gift className="mx-auto text-gold" size={30} />
@@ -439,6 +454,7 @@ export default function App() {
               <p className="mt-6 text-sm text-ink/55">Alamat kirim kado: {D.gift.giftAddress}</p>
             </div>
           </section>
+          )}
 
           <section id="rsvp" className="bg-ink-2 px-5 py-20 md:py-28">
             <Title light label="RSVP" title="Ucapan & Doa" desc="Kirimkan doa terbaik serta konfirmasi kehadiran Anda." />
