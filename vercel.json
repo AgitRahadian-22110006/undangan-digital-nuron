@@ -1,5 +1,17 @@
 {
-  "rewrites": [
-    { "source": "/", "has": [{ "type": "query", "key": "to" }], "destination": "/api/index" }
+  "routes": [
+    {
+      "src": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "to"
+        }
+      ],
+      "dest": "/api/index"
+    },
+    {
+      "handle": "filesystem"
+    }
   ]
 }
