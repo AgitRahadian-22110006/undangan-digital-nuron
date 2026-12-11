@@ -105,6 +105,7 @@ export const invitationData = {
 
   gift: {
     bank: "Dana",
+    logo: "/images/Dana-logo.png", // kosongkan ("") jika tidak ingin menampilkan logo
     accountNumber: "082127170928",
     accountName: "Nuron Fadilah",
     giftAddress: "",

@@ -459,6 +459,15 @@ export default function App() {
               <h2 className="mt-3 font-script text-5xl text-ink">Wedding Gift</h2>
               <p className="mx-auto mt-3 max-w-md font-serif text-lg leading-8 text-ink/70">Doa restu Anda merupakan hadiah terindah bagi kami. Namun bila ingin memberi tanda kasih, dapat melalui rekening berikut.</p>
               <div className="mx-auto mt-7 max-w-sm rounded-2xl bg-ink px-6 py-6 text-white">
+                {D.gift.logo && (
+                  <img
+                    src={D.gift.logo}
+                    alt={`Logo ${D.gift.bank}`}
+                    loading="lazy"
+                    className="glow mx-auto mb-3 h-14 w-14 rounded-full object-cover ring-2 ring-gold/40"
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  />
+                )}
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{D.gift.bank}</p>
                 <p className="gold-text mt-2 font-serif text-3xl font-semibold tracking-wider">{D.gift.accountNumber}</p>
                 <p className="mt-1 text-sm text-white/65">a.n. {D.gift.accountName}</p>
