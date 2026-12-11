@@ -3,7 +3,7 @@ export const invitationData = {
   couple: {
     groom: {
       fullName: "Nuron Fadilah, S.Kom",
-      nickName: "Uwong",
+      nickName: "Nuron",
       father: "Alm. Bapak Edi Samsudin",
       mother: "Ibu Ai Sumiati",
       childOrder: "Putra pertama dari 2 bersaudara",
@@ -13,7 +13,7 @@ export const invitationData = {
 
     bride: {
       fullName: "Saripah Noer Sahara, S.Pd",
-      nickName: "Ipeh",
+      nickName: "Saripah",
       father: "",
       mother: "Ibu Ade Rosmawati",
       childOrder: "Putri pertama dari 3 bersaudara",
