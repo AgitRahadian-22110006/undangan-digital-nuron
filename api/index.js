@@ -15,11 +15,15 @@ export default async function handler(req, res) {
     if (!r.ok) throw new Error(`index.html ${r.status}`);
     let html = await r.text();
 
-    const title = `Undangan Pernikahan ${D.couple.groom.nickName} & ${D.couple.bride.nickName}`;
-    const when = D.event.akad.dayDate;
-    const desc = guest
-      ? `Kepada Yth. ${guest}. Kami mengundang Anda di hari bahagia kami, ${when}.`
-      : `Dengan penuh hormat, kami mengundang Anda di hari bahagia kami, ${when}.`;
+    const title = "The Wedding Invitation";
+    const names = D.meta.shareNames || `${D.couple.groom.nickName} & ${D.couple.bride.nickName}`;
+    const lines = [
+      names,
+      guest && `Kepada Yth. ${guest}`,
+      "Dengan hormat, kami mengundang Anda untuk hadir di hari pernikahan kami.",
+      "Klik tautan di bawah untuk membuka undangan.",
+    ].filter(Boolean);
+    const desc = lines.join("\n");
     const url = `${origin}/${guest ? `?to=${encodeURIComponent(guest)}` : ""}`;
 
     html = html
@@ -27,8 +31,8 @@ export default async function handler(req, res) {
       .replace(/<meta\s+(?:name="description"|property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\s*/gi, "");
 
     const tags = [
-      `<title>${esc(title)}</title>`,
-      `<meta name="description" content="${esc(desc)}" />`,
+      `<title>${esc(title)} | ${esc(names)}</title>`,
+      `<meta name="description" content="${esc(desc.replace(/\n+/g, ". "))}" />`,
       `<meta property="og:type" content="website" />`,
       `<meta property="og:locale" content="id_ID" />`,
       `<meta property="og:title" content="${esc(title)}" />`,

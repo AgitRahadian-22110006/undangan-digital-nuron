@@ -111,6 +111,7 @@ export const invitationData = {
   },
 
   meta: {
+    shareNames: "Nuron & Saripah", // nama singkat untuk pratinjau WhatsApp
     image: "/images/pratinjau.jpg", // gambar pratinjau WhatsApp, 1200x630, di bawah 300 KB
     title: "Nuron Fadilah & Saripah Noer Sahara | Wedding Invitation",
     description:
