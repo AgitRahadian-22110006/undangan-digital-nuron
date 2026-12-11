@@ -69,6 +69,23 @@ function Title({ label, title, desc, light }) {
   );
 }
 
+// Nama mempelai bertumpuk: Nuron / & / Saripah (dipakai di halaman depan, hero, dan penutup).
+// Lengkungan huruf Great Vibes (mis. "N") menjulur keluar dari kotak barisnya, dan .gold-text
+// (background-clip: text) tidak mewarnai bagian yang keluar kotak sehingga tampak terpotong.
+// Karena itu baris tidak dibuat terlalu rapat dan kotaknya diberi ruang (padding dalam em).
+function CoupleNames({ as: Tag = "h1", className = "" }) {
+  return (
+    <Tag className={`gold-text glow font-script leading-[1.1] px-[0.15em] pt-[0.15em] pb-[0.12em] ${className}`}>
+      <span className="block">{D.couple.groom.nickName}</span>
+      <span className="block text-[0.62em] text-white/80" style={{ WebkitTextFillColor: "currentcolor" }}>&amp;</span>
+      <span className="block">{D.couple.bride.nickName}</span>
+    </Tag>
+  );
+}
+
+// tanda hubung tidak boleh jadi tempat pindah baris (mis. "putra-putri")
+const keepHyphen = (s = "") => s.replace(/-/g, "\u2060-\u2060");
+
 function Person({ p, role, child, delay }) {
   return (
     <div className="reveal text-center" style={{ transitionDelay: `${delay}ms` }}>
@@ -76,7 +93,7 @@ function Person({ p, role, child, delay }) {
         <img src={p.photo} alt={p.fullName} loading="lazy" className="h-full w-full rounded-t-full object-cover object-top" />
       </div>
       <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.4em] text-gold">{role}</p>
-      <h3 className="mt-2 font-script text-5xl text-ink md:text-6xl">{p.fullName}</h3>
+      <h3 className="mt-2 font-script text-5xl leading-[1.15] text-ink md:text-6xl">{p.fullName}</h3>
       <p className="mt-3 font-serif text-lg leading-7 text-ink/70">
         {p.childOrder || child}<br />{[p.father, p.mother].filter(Boolean).length === 2 ? "pasangan " : "dari "}
         {[p.father, p.mother].filter(Boolean).map((n, i) => <span key={n}>{i > 0 && " & "}<b className="text-ink">{n}</b></span>)}
@@ -283,7 +300,7 @@ export default function App() {
     <>
       <audio ref={audioRef} src={D.media.music} loop preload="auto" />
 
-      {/* VIDEO PEMBUKA (9 detik) */}
+      {/* VIDEO PEMBUKA (durasi: VIDEO_SECONDS) */}
       <div className={`fixed inset-0 z-100 bg-black transition-[opacity,visibility] ease-in-out ${videoVisible ? "visible opacity-100 duration-900" : "pointer-events-none invisible opacity-0 duration-1800"}`}>
         <video
           ref={videoRef} src={D.media.video} playsInline preload="auto"
@@ -319,12 +336,8 @@ export default function App() {
 
           <div className="rise-in relative mx-auto w-full max-w-xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">The Wedding of</p>
-            <h1 className="gold-text glow mt-5 font-script text-7xl leading-[0.95] md:text-9xl">
-              {g.nickName}
-              <span className="block text-5xl text-white/80 md:text-6xl" style={{ WebkitTextFillColor: "initial" }}>&amp;</span>
-              {b.nickName}
-            </h1>
-            <Divider className="mt-6" />
+            <CoupleNames className="mt-3 text-7xl md:text-9xl" />
+            <Divider className="mt-5" />
             <p className="mt-6 font-serif text-xl tracking-wide text-white/85">{D.event.akad.dayDate}</p>
 
             <button onClick={openInvitation} className="btn-gold mt-8">
@@ -360,18 +373,18 @@ export default function App() {
             {playing ? <Pause size={20} /> : <Play size={20} />}
           </button>
 
-          <section id="home" className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-ink px-5 text-center">
+          <section id="home" className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-ink px-5 pb-16 text-center md:pb-0">
             <div className={`absolute inset-0 transition-transform duration-2600 ease-out ${heroIn ? "scale-100" : "scale-110"}`}>
               <img src={D.media.hero} alt="" className="kenburns h-full w-full object-cover opacity-55" />
             </div>
             <div className="absolute inset-0 bg-linear-to-b from-ink/60 via-ink/30 to-ink" />
             <Particles />
-            <div className={`relative max-w-3xl py-24 transition-all duration-1800 ease-out ${heroIn ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>
+            <div className={`relative max-w-3xl py-16 md:py-24 transition-all duration-1800 ease-out ${heroIn ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">We Are Getting Married</p>
-              <h1 className="gold-text glow mt-5 font-script text-7xl leading-[0.95] md:text-[9rem]">{g.nickName} <span className="text-white/80" style={{ WebkitTextFillColor: "initial" }}>&amp;</span> {b.nickName}</h1>
-              <Divider className="mt-6" />
-              <p className="mx-auto mt-6 max-w-xl font-serif text-xl leading-8 text-white/85 md:text-2xl">{D.text.opening}</p>
-              <p className="mt-6 font-serif text-2xl tracking-wide text-gold-lt">{D.event.akad.dayDate}</p>
+              <CoupleNames className="mt-3 text-6xl md:text-8xl" />
+              <Divider className="mt-5" />
+              <p className="legible mx-auto mt-5 max-w-xl text-balance font-serif text-lg leading-8 text-white/90 md:text-2xl md:leading-10">{keepHyphen(D.text.opening)}</p>
+              <p className="legible mt-5 font-serif text-2xl tracking-wide text-gold-lt">{D.event.akad.dayDate}</p>
             </div>
           </section>
 
@@ -493,7 +506,7 @@ export default function App() {
             <div className="absolute inset-0 bg-ink/80" />
             <div className="reveal relative mx-auto max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.5em] text-gold">Terima Kasih</p>
-              <h2 className="gold-text mt-4 font-script text-6xl md:text-8xl">{g.nickName} &amp; {b.nickName}</h2>
+              <CoupleNames as="h2" className="mt-3 text-6xl md:text-8xl" />
               <Divider className="mt-6" />
               <p className="mx-auto mt-6 max-w-md font-serif text-xl leading-8 text-white/75">Terima kasih atas doa dan restu yang diberikan. Kehadiran Anda adalah kebahagiaan dan kehormatan bagi kami sekeluarga.</p>
             </div>
