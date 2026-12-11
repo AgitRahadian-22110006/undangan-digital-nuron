@@ -111,6 +111,7 @@ export const invitationData = {
   },
 
   meta: {
+    image: "/images/pratinjau.jpg", // gambar pratinjau WhatsApp, 1200x630, di bawah 300 KB
     title: "Nuron Fadilah & Saripah Noer Sahara | Wedding Invitation",
     description:
       "Undangan pernikahan Nuron Fadilah dan Saripah Noer Sahara. Akad nikah Jum'at, 1 Januari 2027 di Masjid Al-Karomah, Ciparay, Kabupaten Bandung.",
