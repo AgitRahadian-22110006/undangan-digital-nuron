@@ -15,15 +15,14 @@ export default async function handler(req, res) {
     if (!r.ok) throw new Error(`index.html ${r.status}`);
     let html = await r.text();
 
-    const title = "The Wedding Invitation";
     const names = D.meta.shareNames || `${D.couple.groom.nickName} & ${D.couple.bride.nickName}`;
-    const lines = [
-      names,
-      guest && `Kepada Yth. ${guest}`,
+    const title = `Undangan ${names}`;
+    // WhatsApp menyatukan baris baru menjadi satu paragraf, jadi tiap kalimat diakhiri titik.
+    const desc = [
+      guest && `Kepada Yth. ${guest}.`,
       "Dengan hormat, kami mengundang Anda untuk hadir di hari pernikahan kami.",
       "Klik tautan di bawah untuk membuka undangan.",
-    ].filter(Boolean);
-    const desc = lines.join("\n");
+    ].filter(Boolean).join(" ");
     const url = `${origin}/${guest ? `?to=${encodeURIComponent(guest)}` : ""}`;
 
     html = html
@@ -31,8 +30,8 @@ export default async function handler(req, res) {
       .replace(/<meta\s+(?:name="description"|property="og:[^"]*"|name="twitter:[^"]*")[^>]*>\s*/gi, "");
 
     const tags = [
-      `<title>${esc(title)} | ${esc(names)}</title>`,
-      `<meta name="description" content="${esc(desc.replace(/\n+/g, ". "))}" />`,
+      `<title>${esc(title)}</title>`,
+      `<meta name="description" content="${esc(desc)}" />`,
       `<meta property="og:type" content="website" />`,
       `<meta property="og:locale" content="id_ID" />`,
       `<meta property="og:title" content="${esc(title)}" />`,
