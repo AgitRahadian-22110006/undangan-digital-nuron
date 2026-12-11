@@ -78,8 +78,8 @@ function Person({ p, role, child, delay }) {
       <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.4em] text-gold">{role}</p>
       <h3 className="mt-2 font-script text-5xl text-ink md:text-6xl">{p.fullName}</h3>
       <p className="mt-3 font-serif text-lg leading-7 text-ink/70">
-        {p.childOrder || `${child} dari pasangan`}<br />{p.childOrder && "pasangan "}
-        <b className="text-ink">{p.father}</b> &amp; <b className="text-ink">{p.mother}</b>
+        {p.childOrder || child}<br />{[p.father, p.mother].filter(Boolean).length === 2 ? "pasangan " : "dari "}
+        {[p.father, p.mother].filter(Boolean).map((n, i) => <span key={n}>{i > 0 && " & "}<b className="text-ink">{n}</b></span>)}
       </p>
       {p.instagram && <p className="mt-3 text-xs tracking-widest text-gold">{p.instagram}</p>}
     </div>
@@ -271,7 +271,7 @@ export default function App() {
   };
 
   const copyAccount = async () => {
-    const t = `${D.gift.bank} ${D.gift.accountNumber} a.n. ${D.gift.accountName}`;
+    const t = String(D.gift.accountNumber).replace(/\s/g, "");
     try { await navigator.clipboard.writeText(t); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { window.prompt("Salin nomor rekening:", t); }
   };
 
@@ -451,7 +451,7 @@ export default function App() {
                 <p className="mt-1 text-sm text-white/65">a.n. {D.gift.accountName}</p>
                 <button onClick={copyAccount} className="btn-gold mt-5 px-6! py-3!">{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Tersalin" : "Salin Nomor"}</button>
               </div>
-              <p className="mt-6 text-sm text-ink/55">Alamat kirim kado: {D.gift.giftAddress}</p>
+              {D.gift.giftAddress && <p className="mt-6 text-sm text-ink/55">Alamat kirim kado: {D.gift.giftAddress}</p>}
             </div>
           </section>
           )}

@@ -1,46 +1,46 @@
 export const invitationData = {
-  slug: "demo-nuron", // unik per customer; dipakai untuk memisahkan ucapan di database
+  slug: "nuron-saripah", // unik per customer; dipakai untuk memisahkan ucapan di database
   couple: {
     groom: {
-      fullName: "Muhamad Adam",
-      nickName: "Adam",
-      father: "Bapak Ahmad Fauzi",
-      mother: "Ibu Siti Nurjanah",
+      fullName: "Nuron Fadilah, S.Kom",
+      nickName: "Uwong",
+      father: "Alm. Bapak Edi Samsudin",
+      mother: "Ibu Ai Sumiati",
       childOrder: "Putra pertama dari 2 bersaudara",
-      instagram: "@muhamadadam",
+      instagram: "@nrn_fadilah",
       photo: "/images/w7.jpg",
     },
 
     bride: {
-      fullName: "Siti Aisyah",
-      nickName: "Aisyah",
-      father: "Bapak Abdul Karim",
-      mother: "Ibu Nur Aini",
-      childOrder: "Putri kedua dari 3 bersaudara",
-      instagram: "@sitiaisyah",
+      fullName: "Saripah Noer Sahara, S.Pd",
+      nickName: "Ipeh",
+      father: "",
+      mother: "Ibu Ade Rosmawati",
+      childOrder: "Putri pertama dari 3 bersaudara",
+      instagram: "@Syarifaaahns",
       photo: "/images/w5.jpg",
     },
   },
 
   event: {
-    dateTarget: "2027-01-05T08:00:00+07:00",
+    dateTarget: "2027-01-01T07:00:00+07:00",
 
     akad: {
       title: "Akad Nikah",
-      dayDate: "Selasa, 5 Januari 2027",
-      time: "08.00 - 10.00 WIB",
-      venue: "Kediaman Mempelai",
-      address: "Sidorejo, Pemalang",
-      mapsUrl: "https://maps.google.com/?q=Sidorejo+Pemalang",
+      dayDate: "Jum'at, 1 Januari 2027",
+      time: "07.00 WIB - Selesai",
+      venue: "Masjid Al-Karomah",
+      address: "Jl. Raya Laswi No.380, Gunungleutik, Kec. Ciparay, Kabupaten Bandung, Jawa Barat 40381",
+      mapsUrl: "https://maps.app.goo.gl/5qqNJB4TMwXABPaU9",
     },
 
     reception: {
       title: "Resepsi Pernikahan",
       dayDate: "Selasa, 5 Januari 2027",
-      time: "11.00 - 14.00 WIB",
+      time: "07.00 WIB - Selesai",
       venue: "Kediaman Mempelai",
-      address: "Sidorejo, Pemalang",
-      mapsUrl: "https://maps.google.com/?q=Sidorejo+Pemalang",
+      address: "Kp. Panawuan RT 02/RW 08, Desa Pangauban, Kecamatan Pacet, Kabupaten Bandung, Jawa Barat",
+      mapsUrl: "https://maps.app.goo.gl/v1FNRoPshzr4nMnG7",
     },
   },
 
@@ -60,25 +60,25 @@ export const invitationData = {
   loveStory: [
     {
       title: "Pertemuan",
-      date: "2022",
+      date: "Awal Cerita",
       description:
         "Tidak ada yang kebetulan di dunia ini. Kami dipertemukan pada waktu yang tepat, dengan cara yang sederhana namun berkesan.",
     },
     {
       title: "Pendekatan",
-      date: "2023",
+      date: "Perjalanan",
       description:
         "Seiring berjalannya waktu, kami semakin dekat. Banyak cerita, doa, dan harapan yang tumbuh bersama.",
     },
     {
       title: "Lamaran",
-      date: "2025",
+      date: "Langkah Serius",
       description:
         "Dengan restu keluarga, kami memantapkan hati untuk melangkah ke hubungan yang lebih serius.",
     },
     {
       title: "Menikah",
-      date: "2027",
+      date: "Januari 2027",
       description:
         "Atas izin Allah SWT dan doa restu keluarga, kami memutuskan untuk menyempurnakan ibadah dalam ikatan pernikahan.",
     },
@@ -105,15 +105,15 @@ export const invitationData = {
   },
 
   gift: {
-    bank: "BCA",
-    accountNumber: "1234567890",
-    accountName: "Muhamad Adam",
-    giftAddress: "Sidorejo, Pemalang",
+    bank: "Dana",
+    accountNumber: "082127170928",
+    accountName: "Nuron Fadilah",
+    giftAddress: "",
   },
 
   meta: {
-    title: "Muhamad Adam & Siti Aisyah | Wedding Invitation",
+    title: "Nuron Fadilah & Saripah Noer Sahara | Wedding Invitation",
     description:
-      "Undangan pernikahan Muhamad Adam dan Siti Aisyah, Selasa 5 Januari 2027 di Sidorejo, Pemalang.",
+      "Undangan pernikahan Nuron Fadilah dan Saripah Noer Sahara. Akad nikah Jum'at, 1 Januari 2027 di Masjid Al-Karomah, Ciparay, Kabupaten Bandung.",
   },
 };
