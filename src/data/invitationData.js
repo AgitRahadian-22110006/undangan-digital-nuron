@@ -8,7 +8,7 @@ export const invitationData = {
       mother: "Ibu Ai Sumiati",
       childOrder: "Putra pertama dari 2 bersaudara",
       instagram: "@nrn_fadilah",
-      photo: "/images/w7.jpg",
+      photo: "/images/w2.jpg",
     },
 
     bride: {
@@ -18,7 +18,7 @@ export const invitationData = {
       mother: "Ibu Ade Rosmawati",
       childOrder: "Putri pertama dari 3 bersaudara",
       instagram: "@Syarifaaahns",
-      photo: "/images/w5.jpg",
+      photo: "/images/w3.jpg",
     },
   },
 
@@ -87,20 +87,19 @@ export const invitationData = {
   media: {
     cover: "/images/w1.jpg",
     video: "/video/video_pembuka_undangan.mp4",
-    hero: "/images/w8.jpg",
+    hero: "/images/w1.jpg",
 
     music: "/audio/laguwedding.mp3",
     musicTitle: "Lagu Wedding",
 
     gallery: [
-      "/images/w1.jpg",
-      "/images/w2.jpg",
-      "/images/w3.jpg",
       "/images/w4.jpg",
       "/images/w5.jpg",
       "/images/w6.jpg",
       "/images/w7.jpg",
       "/images/w8.jpg",
+      "/images/w9.jpg",
+      "/images/w10.jpg",
     ],
   },
 
