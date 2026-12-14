@@ -20,21 +20,41 @@ const norm = (r) => ({
   guestTotal: r.guest_total, message: r.message,
 });
 
+function remaining(target) {
+  const x = Math.max(target - Date.now(), 0);
+  return {
+    Hari: Math.floor(x / 864e5), Jam: Math.floor(x / 36e5) % 24,
+    Menit: Math.floor(x / 6e4) % 60, Detik: Math.floor(x / 1e3) % 60,
+  };
+}
+
 function useCountdown(target) {
-  const [t, setT] = useState({ Hari: 0, Jam: 0, Menit: 0, Detik: 0 });
+  const [t, setT] = useState(() => remaining(target));
   useEffect(() => {
-    const tick = () => {
-      const x = Math.max(target - Date.now(), 0);
-      setT({
-        Hari: Math.floor(x / 864e5), Jam: Math.floor(x / 36e5) % 24,
-        Menit: Math.floor(x / 6e4) % 60, Detik: Math.floor(x / 1e3) % 60,
-      });
-    };
+    const tick = () => setT(remaining(target));
     tick();
     const i = setInterval(tick, 1000);
     return () => clearInterval(i);
   }, [target]);
   return t;
+}
+
+// dipisah supaya hitung mundur tiap detik tidak me-render ulang seluruh halaman
+function Countdown() {
+  const time = useCountdown(new Date(D.event.dateTarget).getTime());
+  return (
+    <>
+            <div className="relative mx-auto mt-12 grid max-w-3xl grid-cols-4 gap-2 md:gap-5">
+              {Object.entries(time).map(([k, v]) => (
+                <div key={k} className="reveal frame rounded-2xl bg-ink-2/80 py-5 text-center md:py-8">
+                  <div className="gold-text font-serif text-4xl font-semibold md:text-6xl">{String(v).padStart(2, "0")}</div>
+                  <div className="mt-1 text-[9px] font-semibold uppercase tracking-[0.25em] text-white/60 md:text-xs">{k}</div>
+                </div>
+              ))}
+            </div>
+            {Object.values(time).every((v) => v === 0) && <p className="relative mt-8 text-center font-serif text-2xl text-gold-lt">Hari bahagia telah tiba. Mohon doa restu Anda.</p>}
+    </>
+  );
 }
 
 function Particles({ count = 16 }) {
@@ -93,7 +113,7 @@ function Person({ p, role, child, delay }) {
   return (
     <div className="reveal text-center" style={{ transitionDelay: `${delay}ms` }}>
       <div className="frame arch-glow mx-auto h-64 w-52 rounded-t-full p-2 md:h-80 md:w-64">
-        <img src={p.photo} alt={p.fullName} loading="lazy" className="h-full w-full rounded-t-full object-cover object-top" />
+        <img src={p.photo} alt={p.fullName} loading="lazy" decoding="async" className="h-full w-full rounded-t-full object-cover object-top" />
       </div>
       <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.4em] text-gold">{role}</p>
       <h3 className="mt-2 font-script text-5xl leading-[1.15] text-ink md:text-6xl">{p.fullName}</h3>
@@ -147,7 +167,6 @@ export default function App() {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState(null);
   const [form, setForm] = useState({ name: "", attendance: "Hadir", guestTotal: "1", message: "" });
-  const time = useCountdown(new Date(D.event.dateTarget).getTime());
 
   useEffect(() => {
     document.title = D.meta?.title || `${g.fullName} & ${b.fullName}`;
@@ -162,7 +181,7 @@ export default function App() {
   }, [stage]);
 
   // muat foto hero lebih awal supaya saat tirai dibuka langsung tampil
-  useEffect(() => { const i = new Image(); i.src = D.media.hero; }, []);
+  useEffect(() => { const i = new Image(); i.src = D.media.hero; i.decode().catch(() => {}); }, []);
 
   useEffect(() => {
     if (stage !== "invite") return;
@@ -257,7 +276,7 @@ export default function App() {
 
   return (
     <>
-      <audio ref={audioRef} src={D.media.music} loop preload="auto" />
+      <audio ref={audioRef} src={D.media.music} loop preload="none" />
 
       {/* HALAMAN DEPAN + NAMA PENERIMA */}
       {stage !== "invite" && (
@@ -282,7 +301,7 @@ export default function App() {
             </div>
 
             <div className="w-full max-w-sm">
-              <div className="frame rounded-3xl bg-ink/60 px-5 py-4 backdrop-blur-md">
+              <div className="frame rounded-3xl bg-ink/75 px-5 py-4">
                 <p className="font-serif text-base italic text-white/75">Kepada Yth. Bapak/Ibu/Saudara/i</p>
                 <p className="mt-1 wrap-break-word font-serif text-2xl font-semibold text-gold-lt md:text-3xl">{guest}</p>
                 <p className="mt-1 text-[10px] text-white/55">Mohon maaf apabila ada kesalahan penulisan nama atau gelar</p>
@@ -303,24 +322,24 @@ export default function App() {
               <button key={id} onClick={() => jump(id)} className="rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/75 transition hover:bg-gold hover:text-ink">{label}</button>
             ))}
           </nav>
-          <nav className={`pb-safe fixed inset-x-0 bottom-0 z-50 grid border-t border-gold/25 bg-ink/90 backdrop-blur-xl md:hidden ${fadeIn}`} style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}>
+          <nav className={`pb-safe fixed inset-x-0 bottom-0 z-50 grid border-t border-gold/25 bg-ink/97 md:hidden ${fadeIn}`} style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}>
             {NAV.map(([id, label, Icon]) => (
               <button key={id} onClick={() => jump(id)} className="flex flex-col items-center gap-1 py-2.5 text-[10px] text-white/70 active:text-gold">
                 <Icon size={18} className="text-gold" />{label}
               </button>
             ))}
           </nav>
-          <button onClick={toggleMusic} aria-label="Musik" className={`fixed bottom-20 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full border border-gold/60 bg-ink/85 text-gold shadow-xl backdrop-blur md:bottom-6 md:right-6 ${fadeIn}`}>
+          <button onClick={toggleMusic} aria-label="Musik" className={`fixed bottom-20 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full border border-gold/60 bg-ink/95 text-gold shadow-xl md:bottom-6 md:right-6 ${fadeIn}`}>
             {playing ? <Pause size={20} /> : <Play size={20} />}
           </button>
 
-          <section id="home" className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-ink px-5 pb-16 text-center md:pb-0">
+          <section id="home" className="relative flex min-h-svh items-center justify-center overflow-hidden bg-ink px-5 pb-16 text-center md:pb-0">
             <div className={`absolute inset-0 transition-transform duration-2600 ease-out ${heroIn ? "scale-100" : "scale-110"}`}>
               <img src={D.media.hero} alt="" className="kenburns h-full w-full object-cover opacity-55" />
             </div>
             <div className="absolute inset-0 bg-linear-to-b from-ink/60 via-ink/30 to-ink" />
             <Particles />
-            <div className={`relative max-w-3xl py-16 md:py-24 transition-all duration-1800 ease-out ${heroIn ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>
+            <div className={`relative max-w-3xl py-16 md:py-24 transition-[translate,opacity] duration-1800 ease-out ${heroIn ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">We Are Getting Married</p>
               <CoupleNames className="mt-3 text-6xl md:text-8xl" />
               <Divider className="mt-5" />
@@ -348,15 +367,7 @@ export default function App() {
           <section className="relative overflow-hidden bg-ink px-5 py-20 md:py-28">
             <Particles count={10} />
             <Title light label="Countdown" title="Menuju Hari Bahagia" />
-            <div className="relative mx-auto mt-12 grid max-w-3xl grid-cols-4 gap-2 md:gap-5">
-              {Object.entries(time).map(([k, v]) => (
-                <div key={k} className="reveal frame rounded-2xl bg-ink-2/80 py-5 text-center md:py-8">
-                  <div className="gold-text font-serif text-4xl font-semibold md:text-6xl">{String(v).padStart(2, "0")}</div>
-                  <div className="mt-1 text-[9px] font-semibold uppercase tracking-[0.25em] text-white/60 md:text-xs">{k}</div>
-                </div>
-              ))}
-            </div>
-            {Object.values(time).every((v) => v === 0) && <p className="relative mt-8 text-center font-serif text-2xl text-gold-lt">Hari bahagia telah tiba. Mohon doa restu Anda.</p>}
+            <Countdown />
           </section>
 
           <section id="acara" className="bg-ink-2 px-5 py-20 md:py-28">
@@ -384,7 +395,7 @@ export default function App() {
             <div className="mx-auto mt-12 max-w-6xl columns-2 gap-3 md:columns-3 md:gap-4">
               {D.media.gallery.map((src, i) => (
                 <button key={`${src}-${i}`} onClick={() => setLightbox(src)} className="reveal frame mb-3 block w-full overflow-hidden rounded-2xl p-1.5 md:mb-4">
-                  <img src={src} alt={`Galeri ${i + 1}`} loading="lazy" className="w-full rounded-xl object-cover transition duration-700 hover:scale-105" />
+                  <img src={src} alt={`Galeri ${i + 1}`} loading="lazy" decoding="async" className="w-full rounded-xl object-cover transition duration-700 hover:scale-105" />
                 </button>
               ))}
             </div>
@@ -403,7 +414,7 @@ export default function App() {
                       <img
                         src={acc.logo}
                         alt={`Logo ${acc.bank}`}
-                        loading="lazy"
+                        loading="lazy" decoding="async"
                         className={`glow mx-auto mb-3 h-14 w-14 rounded-full ring-2 ring-gold/40 ${acc.logoContain ? "bg-white object-contain p-2" : "object-cover"}`}
                         onError={(e) => { e.currentTarget.style.display = "none"; }}
                       />
@@ -453,7 +464,7 @@ export default function App() {
           </section>
 
           <footer className="relative overflow-hidden bg-ink px-5 py-24 text-center">
-            <img src={D.media.cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
+            <img src={D.media.cover} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-20" />
             <div className="absolute inset-0 bg-ink/80" />
             <div className="reveal relative mx-auto max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.5em] text-gold">Terima Kasih</p>
