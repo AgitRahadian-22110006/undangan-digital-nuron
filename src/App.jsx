@@ -328,8 +328,8 @@ export default function App() {
           ))}
           <div className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-[#024aac] from-12% via-[#024aac]/60 to-transparent" />
           <Particles />
-          <div className="cover-frame" aria-hidden="true" />
-          {["top-2 left-2", "top-2 right-2 -scale-x-100", "bottom-2 left-2 -scale-y-100", "bottom-2 right-2 -scale-100"].map((c) => <Corner key={c} className={c} />)}
+          <div className="cover-frame" style={{ inset: 3 }} aria-hidden="true" />
+          {["top-0 left-0", "top-0 right-0 -scale-x-100", "bottom-0 left-0 -scale-y-100", "bottom-0 right-0 -scale-100"].map((c) => <Corner key={c} className={c} />)}
 
           <div className="rise-in relative mx-auto flex h-full max-w-xl flex-col items-center justify-between px-7 pt-[5dvh] pb-[4dvh]">
             <div>
