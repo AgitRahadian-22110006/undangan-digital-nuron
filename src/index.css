@@ -2,6 +2,7 @@
 
 @theme {
   --color-ink: #06123d;
+  --color-cover: #17368f; /* biru latar halaman depan */
   --color-ink-2: #0b1f66;
   --color-gold: #d4b062;
   --color-gold-lt: #f4e4ad;

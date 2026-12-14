@@ -7,10 +7,13 @@ import { invitationData as D } from "./data/invitationData";
 import { supabase } from "./lib/supabaseClient";
 
 const SLUG = D.slug || "demo";
-const SHOW_SKIP = true; // false = sembunyikan tombol "Lewati" saat video
-const VIDEO_SECONDS = 59; // durasi video pembuka
-const STALL_LIMIT_S = 20; // jaga-jaga: video macet lebih dari 20 detik → langsung masuk undangan
 const COLS = "id, guest_name, recipient_name, attendance, guest_total, message, created_at";
+
+// foto halaman depan (file ada di public/images)
+const COVER_PHOTOS = [
+  { side: "left", src: "/images/bg_pria.webp" },
+  { side: "right", src: "/images/bg_wanita.webp" },
+];
 
 const norm = (r) => ({
   id: r.id, name: r.guest_name, attendance: r.attendance,
@@ -98,24 +101,30 @@ function Person({ p, role, child, delay }) {
         {p.childOrder || child}<br />{[p.father, p.mother].filter(Boolean).length === 2 ? "pasangan " : "dari "}
         {[p.father, p.mother].filter(Boolean).map((n, i) => <span key={n}>{i > 0 && " & "}<b className="text-ink">{n}</b></span>)}
       </p>
-      {p.instagram && <p className="mt-3 text-xs tracking-widest text-gold">{p.instagram}</p>}
+      {p.instagram && <a href={p.instagramUrl || `https://www.instagram.com/${p.instagram.replace("@", "")}`} target="_blank" rel="noopener noreferrer" className="btn-line mt-4 px-4! py-2! normal-case!">{p.instagram}</a>}
     </div>
   );
 }
 
-function EventCard({ e, delay }) {
+// akad & resepsi dalam satu kartu (tanggal dan lokasi sama, beda jam)
+function EventCard({ akad, resepsi }) {
   return (
-    <div className="reveal frame rounded-3xl bg-ink-2/70 p-8 text-center md:p-10" style={{ transitionDelay: `${delay}ms` }}>
+    <div className="reveal frame mx-auto mt-14 max-w-2xl rounded-3xl bg-ink-2/70 px-5 py-10 text-center md:p-10">
       <Sparkles className="mx-auto text-gold" size={26} />
-      <h3 className="mt-4 font-script text-4xl text-gold-lt md:text-5xl">{e.title}</h3>
+      <h3 className="mt-4 font-script text-4xl text-gold-lt md:text-5xl">Akad & Resepsi</h3>
       <Divider className="my-5" />
-      <ul className="space-y-3 font-serif text-xl text-white/85">
-        <li className="flex items-center justify-center gap-2"><CalendarDays size={18} className="text-gold" />{e.dayDate}</li>
-        <li className="flex items-center justify-center gap-2"><Clock size={18} className="text-gold" />{e.time}</li>
-        <li className="pt-1"><b className="text-white">{e.venue}</b><br /><span className="text-white/65">{e.address}</span></li>
-      </ul>
-      {e.mapsUrl && (
-      <a href={e.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-line mt-7">
+      <p className="flex items-center justify-center gap-2 font-serif text-xl text-white/85"><CalendarDays size={18} className="text-gold" />{akad.dayDate}</p>
+      <div className="mt-6 grid grid-cols-2 divide-x divide-gold/30">
+        {[akad, resepsi].map((e) => (
+          <div key={e.title} className="px-2">
+            <p className="text-sm font-semibold text-gold">{e.title}</p>
+            <p className="mt-2 flex flex-col items-center gap-1 font-serif text-lg text-white md:text-xl"><Clock size={18} className="text-gold" />{e.time}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-6 font-serif text-xl text-white/85"><b className="text-white">{akad.venue}</b><br /><span className="text-white/65">{akad.address}</span></p>
+      {akad.mapsUrl && (
+        <a href={akad.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-line mt-7">
           <MapPin size={16} /> Buka Maps
         </a>
       )}
@@ -125,19 +134,14 @@ function EventCard({ e, delay }) {
 
 export default function App() {
   const g = D.couple.groom, b = D.couple.bride;
-  const audioRef = useRef(null), videoRef = useRef(null);
-  const stageRef = useRef("cover"), failedRef = useRef(false);
+  const audioRef = useRef(null);
 
-  const [stage, setStage] = useState("cover"); // cover -> video -> invite
+  const [stage, setStage] = useState("cover"); // cover -> invite
   const [guest, setGuest] = useState("Tamu Undangan");
   const [playing, setPlaying] = useState(false);
-  const [vProgress, setVProgress] = useState(0);
-  const [videoVisible, setVideoVisible] = useState(false); // tirai hitam + video
-  const [buffering, setBuffering] = useState(false);
-  const [vidFade, setVidFade] = useState(false); // video memudar ke hitam di akhir
   const [heroIn, setHeroIn] = useState(false); // animasi masuk halaman undangan
   const [lightbox, setLightbox] = useState(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
   const [wishes, setWishes] = useState([]);
   const [loadingW, setLoadingW] = useState(true);
   const [sending, setSending] = useState(false);
@@ -145,15 +149,13 @@ export default function App() {
   const [form, setForm] = useState({ name: "", attendance: "Hadir", guestTotal: "1", message: "" });
   const time = useCountdown(new Date(D.event.dateTarget).getTime());
 
-  const go = (s) => { stageRef.current = s; setStage(s); };
-
   useEffect(() => {
     document.title = D.meta?.title || `${g.fullName} & ${b.fullName}`;
     const to = new URLSearchParams(window.location.search).get("to");
     if (to) setGuest(to.trim());
   }, [g.fullName, b.fullName]);
 
-  // kunci scroll selama cover & video
+  // kunci scroll selama halaman depan
   useEffect(() => {
     document.body.style.overflow = stage === "invite" ? "" : "hidden";
     return () => { document.body.style.overflow = ""; };
@@ -167,21 +169,6 @@ export default function App() {
     const t = setTimeout(() => setHeroIn(true), 300);
     return () => clearTimeout(t);
   }, [stage]);
-
-  // pengawas video: kalau macet terlalu lama, masuk undangan; kalau terhenti sistem (mis. layar HP), lanjutkan
-  useEffect(() => {
-    if (stage !== "video") return;
-    let last = -1, still = 0;
-    const iv = setInterval(() => {
-      const v = videoRef.current;
-      if (!v || document.hidden) return;
-      if (v.paused && !v.ended) v.play().catch(() => {});
-      still = v.currentTime === last ? still + 1 : 0;
-      last = v.currentTime;
-      if (still >= STALL_LIMIT_S) enterInvitation();
-    }, 1000);
-    return () => clearInterval(iv);
-  }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!supabase) { setLoadingW(false); return; }
@@ -226,39 +213,10 @@ export default function App() {
     } catch { setPlaying(false); }
   };
 
-  function enterInvitation() {
-    if (stageRef.current === "invite") return;
-    const v = videoRef.current;
-    setBuffering(false);
-    go("invite"); // halaman undangan dipasang DI BAWAH tirai hitam
-    window.scrollTo(0, 0);
-    playMusic();
-    if (v && !v.ended) {
-      // kalau dilewati: suara video diredam pelan-pelan, bukan dipotong
-      const iv = setInterval(() => {
-        try { v.volume = Math.max(v.volume - 0.1, 0); } catch { /* iOS: volume read-only */ }
-        if (v.volume <= 0.01) clearInterval(iv);
-      }, 60);
-      setTimeout(() => { clearInterval(iv); v.pause(); }, 800);
-    }
-    // beri React waktu memasang halaman, lalu buka tirai hitam dengan lembut
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => setVideoVisible(false), 250)));
-  }
-
   const openInvitation = () => {
-    const v = videoRef.current;
-    if (!v || failedRef.current) { enterInvitation(); return; }
-    // "membuka kunci" audio untuk iOS (harus di dalam klik), musik asli baru jalan setelah video
-    const a = audioRef.current;
-    if (a) a.play().then(() => a.pause()).catch(() => {});
-    try { v.volume = 1; } catch { /* iOS */ }
-    v.currentTime = 0;
-    setVidFade(false);
-    setVProgress(0);
-    setBuffering(true);
-    setVideoVisible(true); // tirai hitam menutup halaman depan pelan-pelan
-    go("video");
-    v.play().catch(() => enterInvitation());
+    setStage("invite");
+    window.scrollTo(0, 0);
+    playMusic(); // dipanggil langsung dari klik supaya diizinkan browser
   };
 
   const toggleMusic = () => {
@@ -287,76 +245,59 @@ export default function App() {
     setNotice({ ok: true, text: "Terima kasih, ucapan Anda berhasil dikirim." });
   };
 
-  const copyAccount = async () => {
-    const t = String(D.gift.accountNumber).replace(/\s/g, "");
-    try { await navigator.clipboard.writeText(t); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { window.prompt("Salin nomor rekening:", t); }
+  const copyAccount = async (number) => {
+    const t = String(number).replace(/\s/g, "");
+    try { await navigator.clipboard.writeText(t); setCopied(number); setTimeout(() => setCopied(""), 1800); } catch { window.prompt("Salin nomor rekening:", t); }
   };
 
   const fadeIn = `transition-opacity duration-1000 delay-500 ${heroIn ? "opacity-100" : "opacity-0"}`;
+  const accounts = D.gift?.accounts ?? [];
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  const NAV = [["home", "Home", Heart], ["couple", "Mempelai", Users], ["acara", "Acara", CalendarDays], ["gallery", "Galeri", Images], ["gift", "Gift", Gift], ["rsvp", "Ucapan", MessageCircle]].filter(([id]) => id !== "gift" || D.gift?.accountNumber);
+  const NAV = [["home", "Home", Heart], ["couple", "Mempelai", Users], ["acara", "Acara", CalendarDays], ["gallery", "Galeri", Images], ["gift", "Gift", Gift], ["rsvp", "Ucapan", MessageCircle]].filter(([id]) => id !== "gift" || accounts.length > 0);
 
   return (
     <>
       <audio ref={audioRef} src={D.media.music} loop preload="auto" />
 
-      {/* VIDEO PEMBUKA (durasi: VIDEO_SECONDS) */}
-      <div className={`fixed inset-0 z-100 bg-black transition-[opacity,visibility] ease-in-out ${videoVisible ? "visible opacity-100 duration-900" : "pointer-events-none invisible opacity-0 duration-1800"}`}>
-        <video
-          ref={videoRef} src={D.media.video} playsInline preload="auto"
-          className={`h-dvh w-full object-contain transition-opacity ease-in-out ${stage === "video" && !vidFade ? "opacity-100 duration-1000 delay-300" : "opacity-0 duration-700"}`}
-          onEnded={enterInvitation}
-          onWaiting={() => setBuffering(true)}
-          onPlaying={() => setBuffering(false)}
-          onError={() => { failedRef.current = true; if (stageRef.current === "video") enterInvitation(); }}
-          onTimeUpdate={(e) => {
-            const { currentTime: t, duration: d } = e.target;
-            setVProgress((t / (d || VIDEO_SECONDS)) * 100);
-            if (d && d - t <= 0.9) setVidFade(true); // redup ke hitam sebelum video berakhir
-          }}
-        />
-        {buffering && <p className="absolute inset-x-0 top-1/2 text-center text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-lt">Memuat video...</p>}
-        <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10">
-          <div className="h-full bg-linear-to-r from-gold-lt to-gold" style={{ width: `${vProgress}%` }} />
-        </div>
-        {SHOW_SKIP && (
-          <button onClick={enterInvitation} className="glass absolute bottom-8 right-5 rounded-full border border-white/20 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/85 pb-safe">
-            Lewati
-          </button>
-        )}
-      </div>
-
       {/* HALAMAN DEPAN + NAMA PENERIMA */}
       {stage !== "invite" && (
-        <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-ink px-5 py-10 text-center">
-          <img src={D.media.cover} alt="" className="kenburns absolute inset-0 h-full w-full object-cover opacity-50" />
-          <div className="absolute inset-0 bg-linear-to-b from-ink/80 via-ink/55 to-ink/95" />
+        <main className="relative h-dvh overflow-hidden bg-linear-to-b from-cover via-cover to-ink text-center">
+          {/* foto mempelai: setengah wajah di tepi kiri & kanan */}
+          {COVER_PHOTOS.map(({ src, side }) => (
+            <img
+              key={side} src={src} alt=""
+              className={`fade-in pointer-events-none absolute top-[25dvh] h-[78dvh] w-auto max-w-none md:top-[8dvh] md:h-[115dvh] ${side === "left"
+                ? "left-0 -translate-x-[calc(50%-2.4dvh)] md:-translate-x-[calc(50%-3.5dvh)]"
+                : "right-0 translate-x-[calc(50%-2.4dvh)] md:translate-x-[calc(50%-3.5dvh)]"}`}
+            />
+          ))}
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-ink via-ink/80 to-transparent" />
           <Particles />
-          <div className="frame absolute inset-4 rounded-4xl md:inset-8" aria-hidden="true" />
 
-          <div className="rise-in relative mx-auto w-full max-w-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">The Wedding of</p>
-            <CoupleNames className="mt-3 text-7xl md:text-9xl" />
-            <Divider className="mt-5" />
-            <p className="mt-6 font-serif text-xl tracking-wide text-white/85">{D.event.akad.dayDate}</p>
-
-            <button onClick={openInvitation} className="btn-gold mt-8">
-              <Sparkles size={16} /> Buka Undangan
-            </button>
-
-            <div className="glass frame mx-auto mt-9 rounded-3xl px-6 py-7">
-              <p className="font-serif text-lg italic text-white/75">Kepada Yth. Bapak/Ibu/Saudara/i</p>
-              <p className="mt-3 wrap-break-word font-serif text-3xl font-semibold text-gold-lt md:text-4xl">{guest}</p>
-              <p className="mt-3 text-[11px] text-white/50">Mohon maaf apabila ada kesalahan penulisan nama atau gelar</p>
+          <div className="rise-in relative mx-auto flex h-full max-w-xl flex-col items-center justify-between px-5 pt-[5dvh] pb-[4dvh]">
+            <div>
+              <p className="legible text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">The Wedding of</p>
+              <CoupleNames className="mt-2 text-[clamp(2.75rem,min(9dvh,17vw),6rem)]" />
+              <p className="legible mt-2 font-serif text-lg tracking-wide text-white/90">{D.event.akad.dayDate}</p>
             </div>
 
+            <div className="w-full max-w-sm">
+              <div className="frame rounded-3xl bg-ink/60 px-5 py-4 backdrop-blur-md">
+                <p className="font-serif text-base italic text-white/75">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+                <p className="mt-1 wrap-break-word font-serif text-2xl font-semibold text-gold-lt md:text-3xl">{guest}</p>
+                <p className="mt-1 text-[10px] text-white/55">Mohon maaf apabila ada kesalahan penulisan nama atau gelar</p>
+              </div>
+              <button onClick={openInvitation} className="btn-gold mt-4">
+                <Sparkles size={16} /> Buka Undangan
+              </button>
+            </div>
           </div>
         </main>
       )}
 
       {/* ISI UNDANGAN */}
       {stage === "invite" && (
-        <main className="pb-20 md:pb-0">
+        <main className="fade-in pb-20 md:pb-0">
           <nav className={`fixed left-1/2 top-5 z-50 hidden -translate-x-1/2 rounded-full border border-gold/30 bg-ink/70 px-2 py-1.5 backdrop-blur-xl md:block ${fadeIn}`}>
             {NAV.map(([id, label]) => (
               <button key={id} onClick={() => jump(id)} className="rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/75 transition hover:bg-gold hover:text-ink">{label}</button>
@@ -420,10 +361,7 @@ export default function App() {
 
           <section id="acara" className="bg-ink-2 px-5 py-20 md:py-28">
             <Title light label="Acara" title="Jadwal & Lokasi" desc={D.text.closing} />
-            <div className="mx-auto mt-14 grid max-w-5xl gap-6 md:grid-cols-2">
-              <EventCard e={D.event.akad} delay={0} />
-              <EventCard e={D.event.reception} delay={150} />
-            </div>
+            <EventCard akad={D.event.akad} resepsi={D.event.reception} />
           </section>
 
           <section className="bg-ivory px-5 py-20 md:py-28">
@@ -452,26 +390,30 @@ export default function App() {
             </div>
           </section>
 
-          {D.gift?.accountNumber && (
+          {accounts.length > 0 && (
           <section id="gift" className="bg-ivory px-5 py-20 md:py-28">
             <div className="reveal frame paper mx-auto max-w-2xl rounded-4xl px-6 py-12 text-center md:px-12">
               <Gift className="mx-auto text-gold" size={30} />
               <h2 className="mt-3 font-script text-5xl text-ink">Wedding Gift</h2>
               <p className="mx-auto mt-3 max-w-md font-serif text-lg leading-8 text-ink/70">Doa restu Anda merupakan hadiah terindah bagi kami. Namun bila ingin memberi tanda kasih, dapat melalui rekening berikut.</p>
-              <div className="mx-auto mt-7 max-w-sm rounded-2xl bg-ink px-6 py-6 text-white">
-                {D.gift.logo && (
-                  <img
-                    src={D.gift.logo}
-                    alt={`Logo ${D.gift.bank}`}
-                    loading="lazy"
-                    className="glow mx-auto mb-3 h-14 w-14 rounded-full object-cover ring-2 ring-gold/40"
-                    onError={(e) => { e.currentTarget.style.display = "none"; }}
-                  />
-                )}
-                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{D.gift.bank}</p>
-                <p className="gold-text mt-2 font-serif text-3xl font-semibold tracking-wider">{D.gift.accountNumber}</p>
-                <p className="mt-1 text-sm text-white/65">a.n. {D.gift.accountName}</p>
-                <button onClick={copyAccount} className="btn-gold mt-5 px-6! py-3!">{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Tersalin" : "Salin Nomor"}</button>
+              <div className={`mx-auto mt-7 grid gap-4 ${accounts.length > 1 ? "sm:grid-cols-2" : "max-w-sm"}`}>
+                {accounts.map((acc) => (
+                  <div key={acc.accountNumber} className="rounded-2xl bg-ink px-4 py-6 text-white">
+                    {acc.logo && (
+                      <img
+                        src={acc.logo}
+                        alt={`Logo ${acc.bank}`}
+                        loading="lazy"
+                        className={`glow mx-auto mb-3 h-14 w-14 rounded-full ring-2 ring-gold/40 ${acc.logoContain ? "bg-white object-contain p-2" : "object-cover"}`}
+                        onError={(e) => { e.currentTarget.style.display = "none"; }}
+                      />
+                    )}
+                    <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{acc.bank}</p>
+                    <p className="gold-text mt-2 font-serif text-2xl font-semibold tracking-wider">{acc.accountNumber}</p>
+                    <p className="mt-1 text-sm text-white/65">a.n. {acc.accountName}</p>
+                    <button onClick={() => copyAccount(acc.accountNumber)} className="btn-gold mt-5 px-6! py-3!">{copied === acc.accountNumber ? <Check size={15} /> : <Copy size={15} />}{copied === acc.accountNumber ? "Tersalin" : "Salin Nomor"}</button>
+                  </div>
+                ))}
               </div>
               {D.gift.giftAddress && <p className="mt-6 text-sm text-ink/55">Alamat kirim kado: {D.gift.giftAddress}</p>}
             </div>

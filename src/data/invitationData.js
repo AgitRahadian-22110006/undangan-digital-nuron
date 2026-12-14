@@ -8,16 +8,18 @@ export const invitationData = {
       mother: "Ibu Ai Sumiati",
       childOrder: "Putra pertama dari 2 bersaudara",
       instagram: "@nrn_fadilah",
+      instagramUrl: "https://www.instagram.com/nrn_fadilah?avpt=MWFqdzZtZGw5NWhjNw==",
       photo: "/images/w2.jpg",
     },
 
     bride: {
       fullName: "Saripah Noer Sahara, S.Pd",
       nickName: "Saripah",
-      father: "",
+      father: "Alm. Bapak Effendy Hasim",
       mother: "Ibu Ade Rosmawati",
       childOrder: "Putri pertama dari 3 bersaudara",
       instagram: "@Syarifaaahns",
+      instagramUrl: "https://www.instagram.com/syarifaaahns?evlk=MXRwYWRseGw2NGdqag==",
       photo: "/images/w3.jpg",
     },
   },
@@ -29,15 +31,15 @@ export const invitationData = {
       title: "Akad Nikah",
       dayDate: "Jum'at, 1 Januari 2027",
       time: "07.00 WIB - Selesai",
-      venue: "Masjid Al-Karomah",
-      address: "Jl. Raya Laswi No.380, Gunungleutik, Kec. Ciparay, Kabupaten Bandung, Jawa Barat 40381",
-      mapsUrl: "https://maps.app.goo.gl/5qqNJB4TMwXABPaU9",
+      venue: "Kediaman Mempelai",
+      address: "Kp. Panawuan RT 02/RW 08, Desa Pangauban, Kecamatan Pacet, Kabupaten Bandung, Jawa Barat",
+      mapsUrl: "https://maps.app.goo.gl/v1FNRoPshzr4nMnG7",
     },
 
     reception: {
       title: "Resepsi Pernikahan",
-      dayDate: "Selasa, 5 Januari 2027",
-      time: "07.00 WIB - Selesai",
+      dayDate: "Jum'at, 1 Januari 2027",
+      time: "08.00 WIB - Selesai",
       venue: "Kediaman Mempelai",
       address: "Kp. Panawuan RT 02/RW 08, Desa Pangauban, Kecamatan Pacet, Kabupaten Bandung, Jawa Barat",
       mapsUrl: "https://maps.app.goo.gl/v1FNRoPshzr4nMnG7",
@@ -86,7 +88,6 @@ export const invitationData = {
 
   media: {
     cover: "/images/w1.jpg",
-    video: "/video/video_pembuka_undangan.mp4",
     hero: "/images/w1.jpg",
 
     music: "/audio/laguwedding.mp3",
@@ -104,11 +105,11 @@ export const invitationData = {
   },
 
   gift: {
-    bank: "Dana",
-    logo: "/images/Dana-logo.png", // kosongkan ("") jika tidak ingin menampilkan logo
-    accountNumber: "082127170928",
-    accountName: "Nuron Fadilah",
-    giftAddress: "",
+    accounts: [
+      { bank: "Dana", logo: "/images/Dana-logo.png", accountNumber: "082127170928", accountName: "Nuron Fadilah" },
+      { bank: "SeaBank", logo: "/images/seabank.png", logoContain: true, accountNumber: "901868968174", accountName: "Saripah Noer Sahara" },
+    ],
+    giftAddress: "Kp. Panawuan RT 02/RW 08, Desa Pangauban, Kecamatan Pacet, Kabupaten Bandung, Jawa Barat",
   },
 
   meta: {
@@ -116,6 +117,6 @@ export const invitationData = {
     image: "/images/pratinjau.jpg", // gambar pratinjau WhatsApp, 1200x630, di bawah 300 KB
     title: "Nuron Fadilah & Saripah Noer Sahara | Wedding Invitation",
     description:
-      "Undangan pernikahan Nuron Fadilah dan Saripah Noer Sahara. Akad nikah Jum'at, 1 Januari 2027 di Masjid Al-Karomah, Ciparay, Kabupaten Bandung.",
+      "Undangan pernikahan Nuron Fadilah dan Saripah Noer Sahara. Akad nikah Jum'at, 1 Januari 2027 di Kediaman Mempelai, Pacet, Kabupaten Bandung.",
   },
 };
