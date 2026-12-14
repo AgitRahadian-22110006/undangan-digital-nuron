@@ -11,8 +11,8 @@ const COLS = "id, guest_name, recipient_name, attendance, guest_total, message, 
 
 // foto halaman depan (file ada di public/images)
 const COVER_PHOTOS = [
-  { side: "left", src: "/images/bg_pria.webp" },
-  { side: "right", src: "/images/bg_wanita.webp" },
+  { side: "left", src: "/images/cover_pria.webp" },
+  { side: "right", src: "/images/cover_wanita.webp" },
 ];
 
 const norm = (r) => ({
@@ -87,7 +87,7 @@ function Title({ label, title, desc, light }) {
       <p className="text-[11px] font-semibold uppercase tracking-[0.5em] text-gold">{label}</p>
       <h2 className={`mt-4 font-script text-5xl leading-tight md:text-7xl ${light ? "gold-text" : "text-ink"}`}>{title}</h2>
       <Divider className="mt-5" />
-      {desc && <p className={`mx-auto mt-5 max-w-xl font-serif text-lg leading-8 md:text-xl ${light ? "text-white/70" : "text-ink/65"}`}>{desc}</p>}
+      {desc && <p className={`mx-auto mt-5 max-w-xl text-balance font-serif text-[17px] leading-7 md:text-xl md:leading-8 ${light ? "text-white/70" : "text-ink/75"}`}>{desc}</p>}
     </div>
   );
 }
@@ -96,12 +96,25 @@ function Title({ label, title, desc, light }) {
 // Lengkungan huruf Great Vibes (mis. "N") menjulur keluar dari kotak barisnya, dan .gold-text
 // (background-clip: text) tidak mewarnai bagian yang keluar kotak sehingga tampak terpotong.
 // Karena itu baris tidak dibuat terlalu rapat dan kotaknya diberi ruang (padding dalam em).
-function CoupleNames({ as: Tag = "h1", className = "" }) {
+// ornamen emas di sudut halaman depan
+function Corner({ className }) {
   return (
-    <Tag className={`gold-text glow font-script leading-[1.1] px-[0.15em] pt-[0.15em] pb-[0.12em] ${className}`}>
-      <span className="block">{D.couple.groom.nickName}</span>
-      <span className="block text-[0.62em] text-white/80" style={{ WebkitTextFillColor: "currentcolor" }}>&amp;</span>
-      <span className="block">{D.couple.bride.nickName}</span>
+    <svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" className={`pointer-events-none absolute h-20 w-20 text-gold md:h-32 md:w-32 ${className}`}>
+      <path d="M3 77V20C3 10 10 3 20 3h57" />
+      <path d="M9 56C9 28 28 9 56 9" />
+      <path d="M9 40c9-1 15 5 12 11s-11 3-8-3M40 9c-1 9 5 15 11 12s3-11-3-8" />
+      <path d="M16 16c10 1 15 6 16 16-10-1-15-6-16-16z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function CoupleNames({ as: Tag = "h1", className = "", row }) {
+  const line = row ? "mx-[0.08em]" : "block"; // row = satu baris
+  return (
+    <Tag className={`gold-text glow font-script leading-[1.1] px-[0.15em] pt-[0.15em] pb-[0.12em] ${row ? "whitespace-nowrap" : ""} ${className}`}>
+      <span className={line}>{D.couple.groom.nickName}</span>
+      <span className={`${line} text-[0.62em] text-white/80`} style={{ WebkitTextFillColor: "currentcolor" }}>&amp;</span>
+      <span className={line}>{D.couple.bride.nickName}</span>
     </Tag>
   );
 }
@@ -109,17 +122,33 @@ function CoupleNames({ as: Tag = "h1", className = "" }) {
 // tanda hubung tidak boleh jadi tempat pindah baris (mis. "putra-putri")
 const keepHyphen = (s = "") => s.replace(/-/g, "\u2060-\u2060");
 
+// alamat hanya boleh pindah baris setelah koma
+const tidyAddress = (s = "") => s.split(", ").map((x) => x.replace(/\//g, "\u2060/\u2060").replace(/ /g, "\u00a0")).join(", ");
+
+// ukuran nama mengikuti nama terpanjang, supaya kedua mempelai seragam dan selalu muat 1 baris
+const LONGEST_NAME = Math.max(...[D.couple.groom, D.couple.bride].map((p) => p.fullName.split(",")[0].length));
+const NAME_SIZE = `min(3.25rem, ${(230 / LONGEST_NAME).toFixed(1)}cqi)`;
+
 function Person({ p, role, child, delay }) {
+  const [name, ...degree] = p.fullName.split(/,\s*/); // gelar ditaruh di bawah nama
   return (
-    <div className="reveal text-center" style={{ transitionDelay: `${delay}ms` }}>
+    <div className="reveal @container text-center" style={{ transitionDelay: `${delay}ms` }}>
       <div className="frame arch-glow mx-auto h-64 w-52 rounded-t-full p-2 md:h-80 md:w-64">
         <img src={p.photo} alt={p.fullName} loading="lazy" decoding="async" className="h-full w-full rounded-t-full object-cover object-top" />
       </div>
       <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.4em] text-gold">{role}</p>
-      <h3 className="mt-2 font-script text-5xl leading-[1.15] text-ink md:text-6xl">{p.fullName}</h3>
-      <p className="mt-3 font-serif text-lg leading-7 text-ink/70">
-        {p.childOrder || child}<br />{[p.father, p.mother].filter(Boolean).length === 2 ? "pasangan " : "dari "}
-        {[p.father, p.mother].filter(Boolean).map((n, i) => <span key={n}>{i > 0 && " & "}<b className="text-ink">{n}</b></span>)}
+      <h3 className="mt-2 whitespace-nowrap font-script leading-[1.3] text-ink" style={{ fontSize: NAME_SIZE }}>{name}</h3>
+      {degree.length > 0 && <p className="font-script leading-[1.3] text-ink" style={{ fontSize: `calc(${NAME_SIZE} * 0.68)` }}>{degree.join(", ")}</p>}
+      <span aria-hidden="true" className="mx-auto my-4 block h-px w-12 bg-gold/60" />
+      <p className="mx-auto max-w-xs font-serif text-[17px] leading-7 text-ink/75 md:text-lg">
+        <span className="block">{p.childOrder || child}</span>
+        <span className="block italic">{p.father && p.mother ? "pasangan" : "dari"}</span>
+        {[p.father, p.mother].filter(Boolean).map((n, i) => (
+          <span key={n} className="block">
+            {i > 0 && <span className="block leading-6 text-gold">&amp;</span>}
+            <b className="font-semibold text-ink">{n}</b>
+          </span>
+        ))}
       </p>
       {p.instagram && <a href={p.instagramUrl || `https://www.instagram.com/${p.instagram.replace("@", "")}`} target="_blank" rel="noopener noreferrer" className="btn-line mt-4 px-4! py-2! normal-case!">{p.instagram}</a>}
     </div>
@@ -137,12 +166,18 @@ function EventCard({ akad, resepsi }) {
       <div className="mt-6 grid grid-cols-2 divide-x divide-gold/30">
         {[akad, resepsi].map((e) => (
           <div key={e.title} className="px-2">
-            <p className="text-sm font-semibold text-gold">{e.title}</p>
-            <p className="mt-2 flex flex-col items-center gap-1 font-serif text-lg text-white md:text-xl"><Clock size={18} className="text-gold" />{e.time}</p>
+            <p className="flex min-h-10 items-center justify-center text-balance text-sm font-semibold leading-5 text-gold">{e.title}</p>
+            <p className="mt-2 flex flex-col items-center gap-1 font-serif text-lg text-white md:text-xl"><Clock size={18} className="text-gold" />
+              <span className="whitespace-nowrap">{e.time.split(" - ")[0]}</span>
+              {e.time.includes(" - ") && <span className="text-sm text-white/65">s.d. {e.time.split(" - ")[1]}</span>}
+            </p>
           </div>
         ))}
       </div>
-      <p className="mt-6 font-serif text-xl text-white/85"><b className="text-white">{akad.venue}</b><br /><span className="text-white/65">{akad.address}</span></p>
+      <p className="mt-6 font-serif text-[17px] leading-7 md:text-lg">
+        <b className="mb-1 block text-xl text-white">{akad.venue}</b>
+        <span className="mx-auto block max-w-xs text-white/70 md:max-w-md">{tidyAddress(akad.address)}</span>
+      </p>
       {akad.mapsUrl && (
         <a href={akad.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-line mt-7">
           <MapPin size={16} /> Buka Maps
@@ -280,35 +315,42 @@ export default function App() {
 
       {/* HALAMAN DEPAN + NAMA PENERIMA */}
       {stage !== "invite" && (
-        <main className="relative h-dvh overflow-hidden bg-linear-to-b from-cover via-cover to-ink text-center">
+        <main className="relative h-dvh overflow-hidden bg-[#024aac] text-center">
+          <link rel="stylesheet" precedence="default" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Pinyon+Script&display=swap" />
           {/* foto mempelai: setengah wajah di tepi kiri & kanan */}
           {COVER_PHOTOS.map(({ src, side }) => (
             <img
               key={side} src={src} alt=""
-              className={`fade-in pointer-events-none absolute top-[25dvh] h-[78dvh] w-auto max-w-none md:top-[8dvh] md:h-[115dvh] ${side === "left"
-                ? "left-0 -translate-x-[calc(50%-2.4dvh)] md:-translate-x-[calc(50%-3.5dvh)]"
-                : "right-0 translate-x-[calc(50%-2.4dvh)] md:translate-x-[calc(50%-3.5dvh)]"}`}
+              // --u = ukuran wajah, --eye = tinggi mata, --face = jarak tengah wajah dari tepi layar
+              // wajah kurang kelihatan? besarkan --face. kurang besar? besarkan --u.
+              className={`fade-in pointer-events-none absolute w-auto max-w-none [--eye:33dvh] [--u:min(19vw,10dvh)] [--face:0px] md:[--eye:36dvh] md:[--u:min(13.5dvh,13vw)] mask-b-from-75% top-[calc(var(--eye)-2*var(--u))] h-[calc(8.5*var(--u))] ${side === "left" ? "left-[calc(var(--face)-3.1*var(--u))]" : "right-[calc(var(--face)-3.1*var(--u))]"}`}
             />
           ))}
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-ink via-ink/80 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-[#024aac] from-12% via-[#024aac]/60 to-transparent" />
           <Particles />
+          <div className="cover-frame" aria-hidden="true" />
+          {["top-2 left-2", "top-2 right-2 -scale-x-100", "bottom-2 left-2 -scale-y-100", "bottom-2 right-2 -scale-100"].map((c) => <Corner key={c} className={c} />)}
 
-          <div className="rise-in relative mx-auto flex h-full max-w-xl flex-col items-center justify-between px-5 pt-[5dvh] pb-[4dvh]">
+          <div className="rise-in relative mx-auto flex h-full max-w-xl flex-col items-center justify-between px-7 pt-[5dvh] pb-[4dvh]">
             <div>
-              <p className="legible text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">The Wedding of</p>
-              <CoupleNames className="mt-2 text-[clamp(2.75rem,min(9dvh,17vw),6rem)]" />
-              <p className="legible mt-2 font-serif text-lg tracking-wide text-white/90">{D.event.akad.dayDate}</p>
+              <p className="font-display legible text-xs font-semibold uppercase tracking-[0.35em] text-gold-lt">The Wedding of</p>
+              <CoupleNames row className="font-names mt-1 text-[clamp(2.75rem,min(12.5vw,9dvh),6rem)]" />
+              <Divider className="my-1" />
+              <p className="font-display legible text-[13px] uppercase tracking-[0.14em] text-white md:text-base">{D.event.akad.dayDate}</p>
             </div>
 
             <div className="w-full max-w-sm">
-              <div className="frame rounded-3xl bg-ink/75 px-5 py-4">
-                <p className="font-serif text-base italic text-white/75">Kepada Yth. Bapak/Ibu/Saudara/i</p>
-                <p className="mt-1 wrap-break-word font-serif text-2xl font-semibold text-gold-lt md:text-3xl">{guest}</p>
-                <p className="mt-1 text-[10px] text-white/55">Mohon maaf apabila ada kesalahan penulisan nama atau gelar</p>
+              <div className="cover-card px-6 pt-6 pb-4">
+                <span aria-hidden="true" className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border border-gold bg-ink" />
+                <p className="font-display text-[11px] uppercase tracking-[0.25em] text-gold">Kepada Yth.</p>
+                <p className="font-serif text-sm italic text-white/75">Bapak/Ibu/Saudara/i</p>
+                <p className="mt-2 wrap-break-word font-serif text-3xl font-semibold leading-tight text-gold-lt">{guest}</p>
+                <Divider className="my-3" />
+                <button onClick={openInvitation} className="btn-gold font-display w-full">
+                  <Sparkles size={16} /> Buka Undangan
+                </button>
+                <p className="mt-3 text-[10px] text-white/55">Mohon maaf apabila ada kesalahan penulisan nama atau gelar</p>
               </div>
-              <button onClick={openInvitation} className="btn-gold mt-4">
-                <Sparkles size={16} /> Buka Undangan
-              </button>
             </div>
           </div>
         </main>
@@ -329,7 +371,7 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <button onClick={toggleMusic} aria-label="Musik" className={`fixed bottom-20 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full border border-gold/60 bg-ink/95 text-gold shadow-xl md:bottom-6 md:right-6 ${fadeIn}`}>
+          <button onClick={toggleMusic} aria-label="Musik" className={`fixed bottom-20 right-4 z-50 flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-gold/60 bg-ink/95 text-gold shadow-xl md:bottom-6 md:right-6 ${fadeIn}`}>
             {playing ? <Pause size={20} /> : <Play size={20} />}
           </button>
 
@@ -351,7 +393,7 @@ export default function App() {
           <section className="bg-ivory px-5 py-20 text-center md:py-28">
             <div className="reveal frame paper mx-auto max-w-3xl rounded-4xl px-6 py-12 md:px-14">
               <Heart className="mx-auto text-gold" size={26} />
-              <p className="mt-6 font-serif text-2xl italic leading-10 text-ink/80 md:text-3xl">“{D.text.quote}”</p>
+              <p className="mt-6 text-balance font-serif text-xl italic leading-8 text-ink/80 md:text-3xl md:leading-10">“{D.text.quote}”</p>
               <p className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-gold">{D.text.quoteSource}</p>
             </div>
           </section>
@@ -384,7 +426,7 @@ export default function App() {
                   <span className="absolute left-0 top-0 flex h-10 w-10 items-center justify-center rounded-full border border-gold bg-ivory font-serif text-lg font-semibold text-gold">{i + 1}</span>
                   <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{s.date}</p>
                   <h3 className="mt-1 font-script text-4xl text-ink">{s.title}</h3>
-                  <p className="mt-2 font-serif text-lg leading-8 text-ink/70">{s.description}</p>
+                  <p className="mt-2 font-serif text-[17px] leading-7 text-ink/70 md:text-lg md:leading-8">{s.description}</p>
                 </div>
               ))}
             </div>
@@ -403,30 +445,30 @@ export default function App() {
 
           {accounts.length > 0 && (
           <section id="gift" className="bg-ivory px-5 py-20 md:py-28">
-            <div className="reveal frame paper mx-auto max-w-2xl rounded-4xl px-6 py-12 text-center md:px-12">
+            <div className="reveal frame paper mx-auto max-w-2xl rounded-4xl px-4 py-10 text-center md:px-12">
               <Gift className="mx-auto text-gold" size={30} />
               <h2 className="mt-3 font-script text-5xl text-ink">Wedding Gift</h2>
-              <p className="mx-auto mt-3 max-w-md font-serif text-lg leading-8 text-ink/70">Doa restu Anda merupakan hadiah terindah bagi kami. Namun bila ingin memberi tanda kasih, dapat melalui rekening berikut.</p>
-              <div className={`mx-auto mt-7 grid gap-4 ${accounts.length > 1 ? "sm:grid-cols-2" : "max-w-sm"}`}>
+              <p className="mx-auto mt-3 max-w-md text-balance font-serif text-[17px] leading-7 text-ink/70 md:text-lg">Doa restu Anda merupakan hadiah terindah bagi kami. Namun bila ingin memberi tanda kasih, dapat melalui rekening berikut.</p>
+              <div className="mx-auto mt-7 max-w-sm divide-y divide-gold/25 rounded-2xl bg-ink px-4 text-white">
                 {accounts.map((acc) => (
-                  <div key={acc.accountNumber} className="rounded-2xl bg-ink px-4 py-6 text-white">
+                  <div key={acc.accountNumber} className="py-5">
                     {acc.logo && (
                       <img
                         src={acc.logo}
                         alt={`Logo ${acc.bank}`}
                         loading="lazy" decoding="async"
-                        className={`glow mx-auto mb-3 h-14 w-14 rounded-full ring-2 ring-gold/40 ${acc.logoContain ? "bg-white object-contain p-2" : "object-cover"}`}
+                        className={`glow mx-auto mb-2 h-12 w-12 rounded-full ring-2 ring-gold/40 ${acc.logoContain ? "bg-white object-contain p-1.5" : "object-cover"}`}
                         onError={(e) => { e.currentTarget.style.display = "none"; }}
                       />
                     )}
                     <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{acc.bank}</p>
-                    <p className="gold-text mt-2 font-serif text-2xl font-semibold tracking-wider">{acc.accountNumber}</p>
-                    <p className="mt-1 text-sm text-white/65">a.n. {acc.accountName}</p>
-                    <button onClick={() => copyAccount(acc.accountNumber)} className="btn-gold mt-5 px-6! py-3!">{copied === acc.accountNumber ? <Check size={15} /> : <Copy size={15} />}{copied === acc.accountNumber ? "Tersalin" : "Salin Nomor"}</button>
+                    <p className="gold-text mt-1 font-serif text-2xl font-semibold tracking-wider">{acc.accountNumber}</p>
+                    <p className="text-sm text-white/65">a.n. {acc.accountName}</p>
+                    <button onClick={() => copyAccount(acc.accountNumber)} className="btn-gold mt-3 px-5! py-2.5!">{copied === acc.accountNumber ? <Check size={15} /> : <Copy size={15} />}{copied === acc.accountNumber ? "Tersalin" : "Salin Nomor"}</button>
                   </div>
                 ))}
               </div>
-              {D.gift.giftAddress && <p className="mt-6 text-sm text-ink/55">Alamat kirim kado: {D.gift.giftAddress}</p>}
+              {D.gift.giftAddress && <p className="mx-auto mt-6 max-w-xs text-sm leading-6 text-ink/60"><b className="block text-ink/80">Alamat kirim kado</b>{tidyAddress(D.gift.giftAddress)}</p>}
             </div>
           </section>
           )}
@@ -470,7 +512,7 @@ export default function App() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.5em] text-gold">Terima Kasih</p>
               <CoupleNames as="h2" className="mt-3 text-6xl md:text-8xl" />
               <Divider className="mt-6" />
-              <p className="mx-auto mt-6 max-w-md font-serif text-xl leading-8 text-white/75">Terima kasih atas doa dan restu yang diberikan. Kehadiran Anda adalah kebahagiaan dan kehormatan bagi kami sekeluarga.</p>
+              <p className="mx-auto mt-6 max-w-md text-balance font-serif text-[17px] leading-7 text-white/75 md:text-xl md:leading-8">Terima kasih atas doa dan restu yang diberikan. Kehadiran Anda adalah kebahagiaan dan kehormatan bagi kami sekeluarga.</p>
             </div>
           </footer>
         </main>
