@@ -107,7 +107,6 @@ export const invitationData = {
         "/images/w17.jpeg", "/images/w23.jpeg",
         "/images/w22.jpeg", "/images/w20.jpeg",
         "/images/w24.jpeg", "/images/w26.jpeg",
-        "/images/w25.jpeg",
       ],
     ],
     // foto mendatar (lainnya dianggap tegak)
