@@ -101,7 +101,25 @@ export const invitationData = {
       "/images/w8.jpg",
       "/images/w9.jpg",
       "/images/w10.jpg",
+      "/images/w16.jpeg",
+      "/images/w17.jpeg",
+      "/images/w18.jpeg",
+      "/images/w19.jpeg",
+      "/images/w20.jpeg",
+      "/images/w21.jpeg",
+      "/images/w22.jpeg",
+      "/images/w23.jpeg",
+      "/images/w24.jpeg",
+      "/images/w25.jpeg",
+      "/images/w26.jpeg",
     ],
+
+    // foto latar section (opsional). Hapus barisnya bila tidak ingin memakai foto.
+    sectionBg: {
+      countdown: "/images/w21.jpeg",
+      acara: "/images/w18.jpeg",
+      rsvp: "/images/w19.jpeg",
+    },
   },
 
   gift: {

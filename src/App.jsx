@@ -71,6 +71,19 @@ function Particles({ count = 16 }) {
   );
 }
 
+// foto latar section: foto redup + lapisan gelap agar teks tetap terbaca (sumber: D.media.sectionBg)
+// -z-10 butuh section yang memakai "isolate" supaya foto tetap di atas warna latar section
+function SectionBg({ src, tone = "ink" }) {
+  if (!src) return null;
+  const veil = tone === "ink-2" ? "from-ink-2/85 via-ink-2/55 to-ink-2/90" : "from-ink/85 via-ink/55 to-ink/90";
+  return (
+    <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+      <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-30" style={{ objectPosition: "50% 42%" }} />
+      <div className={`absolute inset-0 bg-linear-to-b ${veil}`} />
+    </div>
+  );
+}
+
 function Divider({ className = "" }) {
   return (
     <div className={`mx-auto flex items-center justify-center gap-3 ${className}`} aria-hidden="true">
@@ -406,13 +419,15 @@ export default function App() {
             </div>
           </section>
 
-          <section className="relative overflow-hidden bg-ink px-5 py-20 md:py-28">
+          <section className="relative isolate overflow-hidden bg-ink px-5 py-20 md:py-28">
+            <SectionBg src={D.media.sectionBg?.countdown} />
             <Particles count={10} />
             <Title light label="Countdown" title="Menuju Hari Bahagia" />
             <Countdown />
           </section>
 
-          <section id="acara" className="bg-ink-2 px-5 py-20 md:py-28">
+          <section id="acara" className="relative isolate overflow-hidden bg-ink-2 px-5 py-20 md:py-28">
+            <SectionBg tone="ink-2" src={D.media.sectionBg?.acara} />
             <Title light label="Acara" title="Jadwal & Lokasi" desc={D.text.closing} />
             <EventCard akad={D.event.akad} resepsi={D.event.reception} />
           </section>
@@ -473,7 +488,8 @@ export default function App() {
           </section>
           )}
 
-          <section id="rsvp" className="bg-ink-2 px-5 py-20 md:py-28">
+          <section id="rsvp" className="relative isolate overflow-hidden bg-ink-2 px-5 py-20 md:py-28">
+            <SectionBg tone="ink-2" src={D.media.sectionBg?.rsvp} />
             <Title light label="RSVP" title="Ucapan & Doa" desc="Kirimkan doa terbaik serta konfirmasi kehadiran Anda." />
             <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
               <form onSubmit={submit} className="reveal frame space-y-3 rounded-3xl bg-ink/60 p-6 md:p-8">
