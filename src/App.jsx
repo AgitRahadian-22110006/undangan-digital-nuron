@@ -15,6 +15,9 @@ const COVER_PHOTOS = [
   { side: "right", src: "/images/cover_wanita.webp" },
 ];
 
+// versi kecil untuk galeri (public/images/thumb); foto besar hanya dibuka saat diklik
+const thumb = (src) => src.replace("/images/", "/images/thumb/");
+
 const norm = (r) => ({
   id: r.id, name: r.guest_name, attendance: r.attendance,
   guestTotal: r.guest_total, message: r.message,
@@ -46,7 +49,7 @@ function Countdown() {
     <>
             <div className="relative mx-auto mt-12 grid max-w-3xl grid-cols-4 gap-2 md:gap-5">
               {Object.entries(time).map(([k, v]) => (
-                <div key={k} className="reveal frame rounded-2xl bg-ink-2/80 py-5 text-center md:py-8">
+                <div key={k} className="reveal frame rounded-2xl bg-ink-2/65 py-5 text-center md:py-8">
                   <div className="gold-text font-serif text-4xl font-semibold md:text-6xl">{String(v).padStart(2, "0")}</div>
                   <div className="mt-1 text-[9px] font-semibold uppercase tracking-[0.25em] text-white/60 md:text-xs">{k}</div>
                 </div>
@@ -71,14 +74,14 @@ function Particles({ count = 16 }) {
   );
 }
 
-// foto latar section: foto redup + lapisan gelap agar teks tetap terbaca (sumber: D.media.sectionBg)
+// foto latar section: lapisan gelap tipis; teks dijaga terbaca oleh class "on-photo" (sumber: D.media.sectionBg)
 // -z-10 butuh section yang memakai "isolate" supaya foto tetap di atas warna latar section
 function SectionBg({ src, tone = "ink" }) {
   if (!src) return null;
-  const veil = tone === "ink-2" ? "from-ink-2/85 via-ink-2/55 to-ink-2/90" : "from-ink/85 via-ink/55 to-ink/90";
+  const veil = tone === "ink-2" ? "from-ink-2/70 via-ink-2/30 to-ink-2/70" : "from-ink/70 via-ink/30 to-ink/70";
   return (
     <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-      <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-30" style={{ objectPosition: "50% 42%" }} />
+      <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" style={{ objectPosition: "50% 42%" }} />
       <div className={`absolute inset-0 bg-linear-to-b ${veil}`} />
     </div>
   );
@@ -124,7 +127,7 @@ function Corner({ className }) {
 function CoupleNames({ as: Tag = "h1", className = "", row }) {
   const line = row ? "mx-[0.08em]" : "block"; // row = satu baris
   return (
-    <Tag className={`gold-text glow font-script leading-[1.1] px-[0.15em] pt-[0.15em] pb-[0.12em] ${row ? "whitespace-nowrap" : ""} ${className}`}>
+    <Tag className={`gold-text font-script leading-[1.1] px-[0.15em] pt-[0.15em] pb-[0.12em] ${row ? "whitespace-nowrap" : ""} ${className}`}>
       <span className={line}>{D.couple.groom.nickName}</span>
       <span className={`${line} text-[0.62em] text-white/80`} style={{ WebkitTextFillColor: "currentcolor" }}>&amp;</span>
       <span className={line}>{D.couple.bride.nickName}</span>
@@ -171,7 +174,7 @@ function Person({ p, role, child, delay }) {
 // akad & resepsi dalam satu kartu (tanggal dan lokasi sama, beda jam)
 function EventCard({ akad, resepsi }) {
   return (
-    <div className="reveal frame mx-auto mt-14 max-w-2xl rounded-3xl bg-ink-2/70 px-5 py-10 text-center md:p-10">
+    <div className="reveal frame mx-auto mt-14 max-w-2xl rounded-3xl bg-ink-2/60 px-5 py-10 text-center md:p-10">
       <Sparkles className="mx-auto text-gold" size={26} />
       <h3 className="mt-4 font-script text-4xl text-gold-lt md:text-5xl">Akad & Resepsi</h3>
       <Divider className="my-5" />
@@ -229,7 +232,7 @@ export default function App() {
   }, [stage]);
 
   // muat foto hero lebih awal supaya saat tirai dibuka langsung tampil
-  useEffect(() => { const i = new Image(); i.src = D.media.hero; i.decode().catch(() => {}); }, []);
+  useEffect(() => { [D.media.hero, g.photo, b.photo].forEach((src) => { const i = new Image(); i.src = src; i.decode().catch(() => {}); }); }, [g.photo, b.photo]);
 
   useEffect(() => {
     if (stage !== "invite") return;
@@ -372,7 +375,7 @@ export default function App() {
       {/* ISI UNDANGAN */}
       {stage === "invite" && (
         <main className="fade-in pb-20 md:pb-0">
-          <nav className={`fixed left-1/2 top-5 z-50 hidden -translate-x-1/2 rounded-full border border-gold/30 bg-ink/70 px-2 py-1.5 backdrop-blur-xl md:block ${fadeIn}`}>
+          <nav className={`fixed left-1/2 top-5 z-50 hidden -translate-x-1/2 rounded-full border border-gold/30 bg-ink/95 px-2 py-1.5 md:block ${fadeIn}`}>
             {NAV.map(([id, label]) => (
               <button key={id} onClick={() => jump(id)} className="rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/75 transition hover:bg-gold hover:text-ink">{label}</button>
             ))}
@@ -388,11 +391,11 @@ export default function App() {
             {playing ? <Pause size={20} /> : <Play size={20} />}
           </button>
 
-          <section id="home" className="relative flex min-h-svh items-center justify-center overflow-hidden bg-ink px-5 pb-16 text-center md:pb-0">
+          <section id="home" className="on-photo relative flex min-h-svh items-center justify-center overflow-hidden bg-ink px-5 pb-16 text-center md:pb-0">
             <div className={`absolute inset-0 transition-transform duration-2600 ease-out ${heroIn ? "scale-100" : "scale-110"}`}>
-              <img src={D.media.hero} alt="" className="kenburns h-full w-full object-cover opacity-55" />
+              <img src={D.media.hero} alt="" className="kenburns h-full w-full object-cover opacity-95" />
             </div>
-            <div className="absolute inset-0 bg-linear-to-b from-ink/60 via-ink/30 to-ink" />
+            <div className="absolute inset-0 bg-linear-to-b from-ink/45 via-ink/15 to-ink/90" />
             <Particles />
             <div className={`relative max-w-3xl py-16 md:py-24 transition-[translate,opacity] duration-1800 ease-out ${heroIn ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.55em] text-gold-lt">We Are Getting Married</p>
@@ -419,14 +422,14 @@ export default function App() {
             </div>
           </section>
 
-          <section className="relative isolate overflow-hidden bg-ink px-5 py-20 md:py-28">
+          <section className="on-photo relative isolate overflow-hidden bg-ink px-5 py-20 md:py-28">
             <SectionBg src={D.media.sectionBg?.countdown} />
             <Particles count={10} />
             <Title light label="Countdown" title="Menuju Hari Bahagia" />
             <Countdown />
           </section>
 
-          <section id="acara" className="relative isolate overflow-hidden bg-ink-2 px-5 py-20 md:py-28">
+          <section id="acara" className="on-photo relative isolate overflow-hidden bg-ink-2 px-5 py-20 md:py-28">
             <SectionBg tone="ink-2" src={D.media.sectionBg?.acara} />
             <Title light label="Acara" title="Jadwal & Lokasi" desc={D.text.closing} />
             <EventCard akad={D.event.akad} resepsi={D.event.reception} />
@@ -449,13 +452,19 @@ export default function App() {
 
           <section id="gallery" className="bg-ink px-5 py-20 md:py-28">
             <Title light label="Galeri" title="Momen Bahagia" />
-            <div className="mx-auto mt-12 max-w-6xl columns-2 gap-3 md:columns-3 md:gap-4">
-              {D.media.gallery.map((src, i) => (
-                <button key={`${src}-${i}`} onClick={() => setLightbox(src)} className="reveal frame mb-3 block w-full overflow-hidden rounded-2xl p-1.5 md:mb-4">
-                  <img src={src} alt={`Galeri ${i + 1}`} loading="lazy" decoding="async" className="w-full rounded-xl object-cover transition duration-700 hover:scale-105" />
-                </button>
-              ))}
-            </div>
+            {(Array.isArray(D.media.gallery[0]) ? D.media.gallery : [D.media.gallery]).map((group, n) => (
+              <div key={n} className={`mx-auto grid max-w-3xl grid-cols-2 items-center gap-3 md:gap-4 ${n === 0 ? "mt-12" : "mt-3 md:mt-4"}`}>
+                {group.map((src, i) => {
+                  const wide = D.media.galleryWide?.includes(src);
+                  const alone = group.length % 2 === 1 && i === group.length - 1; // sisa 1 foto: taruh di tengah
+                  return (
+                    <button key={src} onClick={() => setLightbox(src)} className={`frame block overflow-hidden rounded-2xl p-1.5 ${wide ? "aspect-3/2" : "aspect-2/3"} ${alone ? "col-span-2 w-[calc(50%-0.375rem)] justify-self-center md:w-[calc(50%-0.5rem)]" : "w-full"}`}>
+                      <img src={thumb(src)} onError={(e) => { if (e.currentTarget.getAttribute("src") !== src) e.currentTarget.src = src; }} alt="Foto galeri" width={wide ? 900 : 600} height={wide ? 600 : 900} loading="lazy" decoding="async" className="h-full w-full rounded-xl object-cover transition-transform duration-700 hover:scale-105" />
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </section>
 
           {accounts.length > 0 && (
@@ -488,7 +497,7 @@ export default function App() {
           </section>
           )}
 
-          <section id="rsvp" className="relative isolate overflow-hidden bg-ink-2 px-5 py-20 md:py-28">
+          <section id="rsvp" className="on-photo relative isolate overflow-hidden bg-ink-2 px-5 py-20 md:py-28">
             <SectionBg tone="ink-2" src={D.media.sectionBg?.rsvp} />
             <Title light label="RSVP" title="Ucapan & Doa" desc="Kirimkan doa terbaik serta konfirmasi kehadiran Anda." />
             <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
@@ -521,9 +530,9 @@ export default function App() {
             </div>
           </section>
 
-          <footer className="relative overflow-hidden bg-ink px-5 py-24 text-center">
-            <img src={D.media.cover} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-20" />
-            <div className="absolute inset-0 bg-ink/80" />
+          <footer className="on-photo relative overflow-hidden bg-ink px-5 py-24 text-center">
+            <img src={D.media.cover} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-ink/55" />
             <div className="reveal relative mx-auto max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.5em] text-gold">Terima Kasih</p>
               <CoupleNames as="h2" className="mt-3 text-6xl md:text-8xl" />

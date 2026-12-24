@@ -28,12 +28,10 @@ body {
   background-size: 220% 100%; -webkit-background-clip: text; background-clip: text;
   color: transparent;
 }
-/* kilau bergerak hanya di laptop/PC; di HP gradasi emasnya diam (jauh lebih ringan) */
-@media (hover: hover) and (pointer: fine) {
-  .gold-text { animation: sheen 7s linear infinite; }
-}
+/* di HP: partikel lebih sedikit dan tanpa bayangan */
 @media (pointer: coarse) {
-  .particle:nth-child(n+9) { display: none; }
+  .particle:nth-child(n+5) { display: none; }
+  .particle { box-shadow: none !important; }
 }
 .btn-gold {
   position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center;
@@ -72,18 +70,19 @@ body {
 .input-lux:focus { border-color: var(--color-gold); box-shadow: 0 0 0 4px rgba(var(--gold-rgb), .18); }
 .input-lux option { color: #06123d; }
 
-.reveal { opacity: 0; transform: translate3d(0, 34px, 0); transition: opacity 1s cubic-bezier(.16, 1, .3, 1), transform 1s cubic-bezier(.16, 1, .3, 1); }
+.reveal { opacity: 0; transform: translate3d(0, 20px, 0); transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1); }
 .reveal.in { opacity: 1; transform: none; }
 
 .particle { position: absolute; border-radius: 999px; background: var(--color-gold-lt); box-shadow: 0 0 14px rgba(244, 228, 173, .8); animation: rise linear infinite; opacity: 0; }
-.kenburns { animation: kenburns 24s ease-in-out infinite alternate; will-change: transform; }
+@media (hover: hover) and (pointer: fine) {
+  .kenburns { animation: kenburns 24s ease-in-out infinite alternate; }
+}
 .fade-in { animation: fade-in 1.2s ease both; }
 .rise-in { animation: rise-in 1.2s cubic-bezier(.16, 1, .3, 1) both; }
 .scroll-slim::-webkit-scrollbar { width: 5px; }
 .scroll-slim::-webkit-scrollbar-thumb { background: rgba(var(--gold-rgb), .5); border-radius: 999px; }
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
 
-@keyframes sheen { to { background-position: -220% 0; } }
 @keyframes shine { 0%, 55% { transform: translateX(0) rotate(18deg); } 100% { transform: translateX(600%) rotate(18deg); } }
 @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .85; } 100% { transform: translateY(-70vh); opacity: 0; } }
 @keyframes kenburns { from { transform: scale(1.04); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
@@ -97,6 +96,10 @@ body {
 
 /* teks di atas foto (hero) tetap terbaca walau fotonya ramai */
 .legible { text-shadow: 0 1px 2px rgba(6, 18, 61, .6), 0 2px 18px rgba(6, 18, 61, .85); }
+
+/* teks langsung di atas foto latar */
+.on-photo p { text-shadow: 0 1px 2px rgba(6, 18, 61, .8), 0 2px 14px rgba(6, 18, 61, .95); }
+.on-photo h1, .on-photo h2 { filter: drop-shadow(0 2px 6px rgba(6, 18, 61, .95)); }
 
 /* kilau & kedalaman */
 .glow { filter: drop-shadow(0 0 18px rgba(var(--gold-rgb), .35)); }
