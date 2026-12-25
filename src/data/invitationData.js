@@ -93,26 +93,24 @@ export const invitationData = {
     music: "/audio/laguwedding.mp3",
     musicTitle: "Lagu Wedding",
 
+    // tiap kelompok mulai di baris baru; tiap baris di bawah = pasangan kiri & kanan
     gallery: [
-      "/images/w4.jpg",
-      "/images/w5.jpg",
-      "/images/w6.jpg",
-      "/images/w7.jpg",
-      "/images/w8.jpg",
-      "/images/w9.jpg",
-      "/images/w10.jpg",
-      "/images/w16.jpeg",
-      "/images/w17.jpeg",
-      "/images/w18.jpeg",
-      "/images/w19.jpeg",
-      "/images/w20.jpeg",
-      "/images/w21.jpeg",
-      "/images/w22.jpeg",
-      "/images/w23.jpeg",
-      "/images/w24.jpeg",
-      "/images/w25.jpeg",
-      "/images/w26.jpeg",
+      [ // sesi latar biru
+        "/images/w4.jpg", "/images/w8.jpg",
+        "/images/w6.jpg", "/images/w7.jpg",
+        "/images/w5.jpg", "/images/w9.jpg",
+        "/images/w10.jpg",
+      ],
+      [ // sesi studio
+        "/images/w16.jpeg", "/images/w18.jpeg",
+        "/images/w19.jpeg", "/images/w21.jpeg",
+        "/images/w17.jpeg", "/images/w23.jpeg",
+        "/images/w22.jpeg", "/images/w20.jpeg",
+        "/images/w24.jpeg", "/images/w26.jpeg",
+      ],
     ],
+    // foto mendatar (lainnya dianggap tegak)
+    galleryWide: ["/images/w4.jpg", "/images/w5.jpg", "/images/w6.jpg", "/images/w7.jpg", "/images/w8.jpg", "/images/w9.jpg"],
 
     // foto latar section (opsional). Hapus barisnya bila tidak ingin memakai foto.
     sectionBg: {
