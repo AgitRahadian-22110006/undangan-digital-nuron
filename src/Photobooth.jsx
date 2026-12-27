@@ -4,7 +4,7 @@ import { boothSupabase as supabase } from "./lib/boothClient";
 import { LAYOUTS, THEMES, FRAMES, compose, cover, shapeD } from "./lib/boothFrames";
 
 const BUCKET = "photobooth";
-const NO_CAM = "Kamera tidak bisa dibuka. Izinkan akses kamera, buka di Chrome/Safari, atau pakai foto dari HP.";
+const NO_CAM = "Kamera tidak bisa dibuka. Izinkan akses kamera, buka di Chrome atau Safari, atau pilih foto dari HP.";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const canvas = (width, height) => Object.assign(document.createElement("canvas"), { width, height });
 const toBlob = (c) => new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
@@ -21,6 +21,9 @@ const FILTERS = [
 const SAMPLES = ["w21", "w18", "w22", "w20"].map((n) => `/images/thumb/${n}.jpeg`);
 const loadImg = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 
+const BAR = "sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-gold/20 bg-black/70 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md";
+const LINK = "min-h-11 px-3 text-sm underline underline-offset-4 opacity-80 disabled:opacity-40";
+
 async function upload(blob, name) {
   const who = name.replace(/[^a-z0-9 ]/gi, "").trim().replace(/ +/g, "-").slice(0, 30) || "Tamu";
   const file = `${Date.now()}_${who}_${Math.random().toString(36).slice(2, 6)}.jpg`;
@@ -34,20 +37,55 @@ async function upload(blob, name) {
   }
 }
 
-function Gallery({ name, back }) {
+const TIMERS = [["Tanpa timer", 0], ["3 detik", 3], ["5 detik", 5]];
+const HOME = { view: "home", depth: 0 };
+
+function TopBar({ title, onBack }) {
+  return (
+    <div className="flex items-center gap-2">
+      <button className="min-h-11 w-24 shrink-0 rounded-full border border-gold/50 text-sm" onClick={onBack}>‹ Kembali</button>
+      <p className="flex-1 font-serif text-lg text-gold-lt">{title}</p>
+      <span className="w-24 shrink-0" />
+    </div>
+  );
+}
+
+// satu handler saja, supaya sekali ketuk tidak mundur dua layar
+function Zoom({ src, close, note }) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center gap-3 bg-black/95 px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))]" onClick={(e) => e.target.tagName !== "IMG" && close()}>
+      <button className="min-h-11 self-end rounded-full border border-white/60 px-5 text-sm text-white">✕ Tutup</button>
+      <img src={src} alt="Foto diperbesar" className="min-h-0 w-full flex-1 object-contain" />
+      {note && <p className="text-sm text-white/80">{note}</p>}
+    </div>
+  );
+}
+
+function Section({ title, note, children }) {
+  return (
+    <section className="space-y-2">
+      <div className="flex items-baseline justify-between px-1 text-left">
+        <h2 className="font-serif text-lg text-gold-lt">{title}</h2>
+        <span className="text-xs opacity-60">{note}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Gallery({ name, back, zoom, open }) {
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(0);
   const [more, setMore] = useState(false);
-  const [zoom, setZoom] = useState(null);
-  const [msg, setMsg] = useState("Memuat…");
+  const [msg, setMsg] = useState("Memuat foto…");
   const load = async (offset = 0) => {
     const { data, error } = await supabase.storage.from(BUCKET).list(D.slug, { limit: 60, offset, sortBy: { column: "name", order: "desc" } });
-    if (error) return setMsg("Galeri belum bisa dimuat. Cek sinyal lalu coba lagi.");
+    if (error) return setMsg("Galeri belum bisa dimuat. Periksa sinyal, lalu muat ulang.");
     const files = data.filter((f) => f.id);
     setItems((old) => (offset ? [...old, ...files] : files));
     setNext(offset + data.length);
     setMore(data.length === 60);
-    setMsg(files.length || offset ? "" : "Belum ada foto. Jadilah yang pertama!");
+    setMsg(files.length || offset ? "" : "Belum ada foto. Jadilah yang pertama.");
   };
   useEffect(() => { load(); }, []);
 
@@ -55,55 +93,51 @@ function Gallery({ name, back }) {
     const f = e.target.files[0];
     e.target.value = "";
     if (!f) return;
-    setMsg("Mengirim…");
+    setMsg("Mengirim foto…");
     try {
       const bmp = await createImageBitmap(f), s = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
       const c = canvas(Math.round(bmp.width * s), Math.round(bmp.height * s));
       c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
       await upload(await toBlob(c), name);
       await load();
-    } catch { setMsg("Gagal mengirim. Coba lagi saat sinyal bagus."); }
+    } catch { setMsg("Foto gagal terkirim. Coba lagi saat sinyal lebih baik."); }
   };
 
   return (
-    <>
-      <h2 className="font-script gold-text text-5xl">Galeri Tamu</h2>
-      <div className="my-5 flex flex-wrap justify-center gap-2">
-        <button className="btn-line" onClick={back}>Kembali</button>
-        <button className="btn-line" onClick={() => load()}>Muat ulang</button>
-        <label className="btn-line">Kirim foto dari HP<input type="file" accept="image/*" hidden onChange={add} /></label>
-      </div>
-      <p className="mb-3 text-sm">{msg}</p>
+    <div className="space-y-4">
+      <TopBar title="Galeri Tamu" onBack={back} />
+      <p className="text-sm opacity-80">{msg}</p>
       <div className="columns-3 gap-2">
         {items.map((f) => (
-          <button key={f.name} onClick={() => setZoom(f.name)} className="mb-2 block w-full break-inside-avoid">
+          <button key={f.name} onClick={() => open(f.name)} className="mb-2 block w-full break-inside-avoid">
             <img src={publicUrl(`${D.slug}/thumb/${f.name}`)} alt="" loading="lazy" className="w-full rounded-lg" />
-            <span className="block truncate text-[11px]">{f.name.split("_")[1]?.replace(/-/g, " ")}</span>
+            <span className="mt-1 block truncate text-xs opacity-70">{f.name.split("_")[1]?.replace(/-/g, " ")}</span>
           </button>
         ))}
       </div>
-      {more && <button className="btn-line mt-5" onClick={() => load(next)}>Muat lagi</button>}
-      {zoom && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/95 p-4" onClick={() => setZoom(null)}>
-          <img src={publicUrl(`${D.slug}/${zoom}`)} alt="" className="max-h-[85dvh] max-w-full" />
-          <p className="text-xs">Tekan lama foto untuk menyimpan · ketuk di luar foto untuk menutup</p>
+      {more && <button className="btn-line" onClick={() => load(next)}>Lihat lebih banyak</button>}
+      <div className={BAR}>
+        <label className="btn-gold block w-full cursor-pointer">Unggah foto dari HP<input type="file" accept="image/*" hidden onChange={add} /></label>
+        <div className="flex justify-center gap-4">
+          <button className={LINK} onClick={() => load()}>Muat ulang</button>
         </div>
-      )}
-    </>
+      </div>
+      {typeof zoom === "string" && <Zoom src={publicUrl(`${D.slug}/${zoom}`)} close={back} note="Tekan lama foto untuk menyimpannya" />}
+    </div>
   );
 }
 
 export default function Photobooth() {
-  const [view, setView] = useState("home");
+  const [nav, setNav] = useState(() => window.history.state?.booth || HOME);
   const [name, setName] = useState(() => new URLSearchParams(window.location.search).get("to") || "");
   const [layout, setLayout] = useState(0);
   const [theme, setTheme] = useState(0);
   const [filter, setFilter] = useState(0);
-  const [timer, setTimer] = useState(0);
+  const [timer, setTimer] = useState(1);
   const [frame, setFrame] = useState(1);
+  const [tab, setTab] = useState(0);
   const [facing, setFacing] = useState("user");
   const [previews, setPreviews] = useState([]);
-  const [zoom, setZoom] = useState(null);
   const [taken, setTaken] = useState(0);
   const [shots, setShots] = useState([]);
   const [photo, setPhoto] = useState(null);
@@ -113,8 +147,35 @@ export default function Photobooth() {
   const [msg, setMsg] = useState("");
   const [sent, setSent] = useState(false);
   const video = useRef(null);
+  const run = useRef(0);
+  const snaps = useRef([]);
+  const leaving = useRef(false);
+  const view = nav.view === "result" && !shots.length ? "camera" : nav.view;
+  const zoom = nav.zoom;
+
+  // tiap pindah layar dicatat di riwayat, jadi tombol back HP mundur satu layar
+  const go = (to, z) => {
+    const booth = { view: to, zoom: z, depth: (window.history.state?.booth?.depth || 0) + 1 };
+    window.history.pushState({ ...window.history.state, booth }, "");
+    setNav(booth);
+  };
+  const jump = (steps) => { if (leaving.current) return; leaving.current = true; window.history.go(-steps); };
+  const back = () => jump(1);
+  const home = () => jump(window.history.state?.booth?.depth || 1);
+  useEffect(() => {
+    const pop = (e) => { leaving.current = false; setNav(e.state?.booth || HOME); };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
   const L = LAYOUTS[layout];
   const [, , slotW, slotH, shape] = L.slots[Math.min(taken, L.slots.length - 1)];
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    run.current++; // hentikan hitung mundur yang masih berjalan
+    snaps.current = [];
+    setTaken(0); setBusy(false); setTick(0); setFlash(false);
+  }, [view]);
 
   // contoh tiap kolase memakai foto prewedding
   useEffect(() => {
@@ -128,7 +189,6 @@ export default function Photobooth() {
         if (stop) return;
         setPreviews([...list]);
       }
-      if (!stop) setPreviews(list);
     });
     return () => { stop = true; };
   }, [view, theme, frame]);
@@ -136,7 +196,7 @@ export default function Photobooth() {
   useEffect(() => {
     if (view !== "camera") return;
     let stream, stop = false;
-    setMsg(""); setTaken(0);
+    setMsg("");
     if (!navigator.mediaDevices) return setMsg(NO_CAM);
     navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } } })
       .then((s) => {
@@ -160,24 +220,28 @@ export default function Photobooth() {
     return () => { stop = true; if (url) URL.revokeObjectURL(url); };
   }, [shots, layout, theme, filter, frame]);
 
-  const open = (list) => { setPhoto(null); setShots(list); setMsg(""); setView("result"); };
+  const open = (next) => { setPhoto(null); setShots(next); setMsg(""); go("result"); };
 
+  // dengan timer: semua foto otomatis. Tanpa timer: satu ketukan satu foto
   const shoot = async () => {
     if (!video.current?.videoWidth) return;
+    const id = run.current, wait = TIMERS[timer][1];
     setBusy(true);
-    const list = [];
-    for (const [, , w, h] of L.slots) {
-      setTaken(list.length);
-      for (let t = [3, 5][timer]; t > 0; t--) { setTick(t); await sleep(900); }
+    do {
+      const [, , w, h] = L.slots[snaps.current.length];
+      for (let t = wait; t > 0; t--) { setTick(t); await sleep(900); if (id !== run.current) return; }
       setTick(0); setFlash(true);
       const c = canvas(w, h), x = c.getContext("2d");
       if (facing === "user") { x.translate(w, 0); x.scale(-1, 1); }
       cover(x, video.current, 0, 0, w, h);
-      list.push(c);
-      await sleep(350); setFlash(false);
-    }
+      snaps.current.push(c);
+      await sleep(350);
+      if (id !== run.current) return;
+      setFlash(false);
+      setTaken(snaps.current.length);
+    } while (wait && snaps.current.length < L.slots.length);
     setBusy(false);
-    open(list);
+    if (snaps.current.length === L.slots.length) open([...snaps.current]);
   };
 
   const fromFiles = async (e) => {
@@ -185,7 +249,7 @@ export default function Photobooth() {
     e.target.value = "";
     if (!files.length) return;
     try { open(await Promise.all(files.map((f) => createImageBitmap(f)))); }
-    catch { setMsg("Foto tidak bisa dibaca, coba foto lain."); }
+    catch { setMsg("Foto tidak bisa dibaca. Coba foto lain."); }
   };
 
   const save = () => {
@@ -196,53 +260,77 @@ export default function Photobooth() {
 
   const send = async () => {
     setBusy(true); setMsg("");
-    try { await upload(photo.blob, name); setSent(true); setMsg("Terkirim ke galeri 🎉"); }
-    catch { setMsg("Gagal mengirim. Simpan dulu, lalu kirim lewat Galeri saat sinyal bagus."); }
+    try { await upload(photo.blob, name); setSent(true); setMsg("Foto Anda sudah masuk galeri. Terima kasih!"); }
+    catch { setMsg("Foto gagal terkirim. Simpan dulu, lalu unggah lewat Galeri Tamu."); }
     setBusy(false);
   };
 
-  const chips = (items, value, set, style) => (
+  const chips = (items, value, set) => (
     <div className="scroll-slim overflow-x-auto">
       <div className="mx-auto flex w-max gap-2 p-1">
         {items.map((it, i) => (
-          <button key={it[0]} disabled={busy} onClick={() => set(i)} style={style?.(it)} className={`shrink-0 rounded-full border px-4 py-2 text-xs ${value === i ? "border-gold ring-2 ring-gold/60" : "border-gold/30 opacity-70"}`}>{it[0]}</button>
+          <button key={it[0]} disabled={busy} onClick={() => set(i)} className={`min-h-11 shrink-0 rounded-full border px-5 text-sm ${value === i ? "border-gold bg-gold/20 text-gold-lt" : "border-gold/25 opacity-70"}`}>{it[0]}</button>
         ))}
       </div>
     </div>
   );
+  const layouts = chips(LAYOUTS.map((l) => [l.name]), layout, setLayout);
   const frames = chips(FRAMES.map((n) => [n]), frame, setFrame);
-  const themes = chips(THEMES, theme, setTheme, ([, background, color]) => ({ background, color }));
+  const filters = chips(FILTERS, filter, setFilter);
+  const themes = (
+    <div className="scroll-slim overflow-x-auto">
+      <div className="mx-auto flex w-max gap-3 p-1.5">
+        {THEMES.map(([n, bg, fg], i) => (
+          <button key={n} aria-label={n} title={n} disabled={busy} onClick={() => setTheme(i)} style={{ background: bg, borderColor: fg }} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 ${theme === i ? "ring-2 ring-gold ring-offset-2 ring-offset-black" : ""}`}>
+            <span className="h-3 w-3 rotate-45" style={{ background: fg }} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
-    <main className="mx-auto min-h-dvh max-w-md px-4 py-8 text-center">
+    <main className="mx-auto min-h-dvh max-w-md px-4 pt-6 text-center">
       {view === "home" && (
-        <div className="space-y-4">
-          <p className="text-[11px] uppercase tracking-[.4em] text-gold">Photobooth</p>
-          <h1 className="font-script gold-text py-2 text-6xl">{D.meta.shareNames}</h1>
-          <p className="text-xs uppercase tracking-[.2em]">{D.event.akad.dayDate}</p>
-          <h2 className="font-serif pt-2 text-2xl text-gold-lt">Pilih gaya kolase</h2>
-          <div className="scroll-slim grid max-h-[55dvh] grid-cols-3 gap-2 overflow-y-auto p-1">
-            {LAYOUTS.map((l, i) => (
-              <button key={l.name} onClick={() => (layout === i ? setZoom(previews[i]) : setLayout(i))} className={`rounded-xl border p-1.5 ${layout === i ? "border-gold bg-white/10 ring-2 ring-gold/60" : "border-gold/20"}`}>
-                <span className="flex h-36 items-center justify-center">{previews[i] && <img src={previews[i]} alt={`Contoh ${l.name}`} className="max-h-full max-w-full rounded" />}</span>
-                <span className="mt-1 block text-xs">{l.name}</span>
-                <span className="block text-[10px] opacity-60">{l.slots.length} foto</span>
-              </button>
-            ))}
+        <div className="space-y-6">
+          <header>
+            <h1 className="font-script gold-text py-2 text-5xl">{D.meta.shareNames}</h1>
+            <p className="text-sm opacity-80">Abadikan momen bahagia bersama kami</p>
+          </header>
+          <div>
+            <button onClick={() => go("home", true)} disabled={!previews[layout]} className="flex h-[42dvh] w-full items-center justify-center">
+              {previews[layout] ? <img src={previews[layout]} alt={`Contoh ${L.name}`} className="max-h-full max-w-full rounded-lg shadow-2xl" /> : <span className="text-sm opacity-60">Menyiapkan contoh…</span>}
+            </button>
+            <p className="mt-2 text-xs opacity-60">Ketuk contoh untuk memperbesar</p>
           </div>
-          <p className="text-[11px] opacity-60">Ketuk lagi pilihan Anda untuk memperbesar contoh</p>
-          {frames}
-          {themes}
-          <input className="input-lux text-center" placeholder="Nama kamu" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="btn-gold w-full" onClick={() => setView("camera")}>Mulai Foto</button>
-          {supabase && <button className="btn-line w-full" onClick={() => setView("gallery")}>Lihat Galeri Tamu</button>}
-          <a href="/" className="block text-xs underline">Buka undangan</a>
+          <Section title="Kolase" note={`${L.name}, ${L.slots.length} foto`}>
+            <div className="scroll-slim flex snap-x gap-2 overflow-x-auto p-1">
+              {LAYOUTS.map((l, i) => (
+                <button key={l.name} onClick={() => setLayout(i)} className={`w-20 shrink-0 snap-start rounded-xl border p-1.5 ${layout === i ? "border-gold bg-gold/20" : "border-gold/20"}`}>
+                  <span className="flex h-24 items-center justify-center">{previews[i] && <img src={previews[i]} alt="" className="max-h-full max-w-full rounded" />}</span>
+                  <span className="mt-1 block truncate text-[11px]">{l.name}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+          <Section title="Bingkai" note={FRAMES[frame]}>{frames}</Section>
+          <Section title="Warna" note={THEMES[theme][0]}>{themes}</Section>
+          <Section title="Nama Anda" note="tampil di galeri">
+            <input className="input-lux w-full text-center text-base" aria-label="Nama Anda" placeholder="Tulis nama di sini" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
+          </Section>
+          <div className={BAR}>
+            <button className="btn-gold w-full" onClick={() => go("camera")}>Mulai foto</button>
+            <div className="flex justify-center gap-4">
+              {supabase && <button className={LINK} onClick={() => go("gallery")}>Galeri tamu</button>}
+              <a href="/" className={`${LINK} inline-flex items-center`}>Buka undangan</a>
+            </div>
+          </div>
         </div>
       )}
       {view === "camera" && (
-        <div className="space-y-3">
-          <p className="text-xs uppercase tracking-[.25em] text-gold">{L.name} · Foto {Math.min(taken + 1, L.slots.length)} / {L.slots.length}</p>
-          <div className="frame mx-auto overflow-hidden rounded-2xl p-1.5" style={{ width: `min(100%, calc(60dvh * ${slotW / slotH}))` }}>
+        <div className="space-y-4 pb-6">
+          <TopBar title={`Foto ${Math.min(taken + 1, L.slots.length)} dari ${L.slots.length}`} onBack={back} />
+          <div className="frame mx-auto overflow-hidden rounded-2xl p-1.5" style={{ width: `min(100%, calc(56dvh * ${slotW / slotH}))` }}>
             <div className="relative overflow-hidden rounded-xl">
               <video ref={video} autoPlay playsInline muted style={{ aspectRatio: slotW / slotH, filter: FILTERS[filter][1] }} className={`w-full bg-black object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
               {shape && (
@@ -256,38 +344,43 @@ export default function Photobooth() {
             </div>
           </div>
           {msg && <p className="text-sm">{msg}</p>}
-          {chips(FILTERS, filter, setFilter)}
-          {chips([["3 detik"], ["5 detik"]], timer, setTimer)}
-          <button aria-label="Jepret" disabled={busy || !!msg} onClick={shoot} className="mx-auto block h-20 w-20 rounded-full border-4 border-gold bg-white/90 ring-4 ring-gold/30 active:scale-95 disabled:opacity-40" />
-          {!busy && (
-            <div className="flex flex-wrap justify-center gap-2">
-              <button className="btn-line" onClick={() => setView("home")}>Kembali</button>
-              <button className="btn-line" onClick={() => setFacing(facing === "user" ? "environment" : "user")}>Balik kamera</button>
-              <label className="btn-line">Foto dari HP<input type="file" accept="image/*" multiple={L.slots.length > 1} hidden onChange={fromFiles} /></label>
-            </div>
-          )}
+          {filters}
+          {chips(TIMERS, timer, setTimer)}
+          {!timer && L.slots.length > 1 && <p className="text-xs opacity-70">Tekan tombol bulat sekali untuk tiap foto</p>}
+          <div className="grid grid-cols-3 items-center">
+            <label className={`${LINK} flex cursor-pointer items-center justify-center ${busy ? "invisible" : ""}`}>Dari HP<input type="file" accept="image/*" multiple={L.slots.length > 1} hidden onChange={fromFiles} /></label>
+            <button aria-label="Jepret" disabled={busy || msg === NO_CAM} onClick={shoot} className="mx-auto h-20 w-20 rounded-full border-4 border-gold bg-white/90 ring-4 ring-gold/30 active:scale-95 disabled:opacity-40" />
+            <button className={LINK} disabled={busy} onClick={() => setFacing(facing === "user" ? "environment" : "user")}>Balik kamera</button>
+          </div>
         </div>
       )}
       {view === "result" && (
-        <div className="space-y-3">
-          {photo ? <img src={photo.url} alt="Hasil foto" className="rise-in mx-auto max-h-[60dvh] max-w-full rounded-lg shadow-2xl" /> : <p>Menyusun foto…</p>}
-          {chips(LAYOUTS.map((l) => [l.name]), layout, setLayout)}
-          {frames}
-          {themes}
-          {chips(FILTERS, filter, setFilter)}
-          {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent} onClick={send}>{busy ? "Mengirim…" : sent ? "Sudah terkirim" : "Kirim ke Galeri"}</button>}
-          <button className="btn-line w-full" disabled={!photo} onClick={save}>Simpan / Bagikan</button>
-          <button className="btn-line w-full" disabled={busy} onClick={() => setView("camera")}>Foto ulang</button>
-          <button className="text-xs underline" disabled={busy} onClick={() => setView("home")}>Ke halaman awal</button>
-          <p className="text-sm">{msg}</p>
+        <div className="space-y-4">
+          <TopBar title="Hasil Foto" onBack={back} />
+          <div className="flex h-[50dvh] items-center justify-center">
+            {photo ? <img src={photo.url} alt="Hasil foto" onClick={() => go("result", true)} className="cursor-pointer rise-in max-h-full max-w-full rounded-lg shadow-2xl" /> : <p className="text-sm">Menyusun foto…</p>}
+          </div>
+          <p className="text-xs opacity-60">Ketuk foto untuk memperbesar</p>
+          <div className="grid grid-cols-4 border-b border-gold/20">
+            {["Kolase", "Bingkai", "Warna", "Filter"].map((t, i) => (
+              <button key={t} onClick={() => setTab(i)} className={`min-h-11 border-b-2 text-sm ${tab === i ? "border-gold text-gold-lt" : "border-transparent opacity-60"}`}>{t}</button>
+            ))}
+          </div>
+          {[layouts, frames, themes, filters][tab]}
+          <div className="flex justify-center gap-4">
+            <button className={LINK} disabled={busy} onClick={back}>Foto ulang</button>
+            <button className={LINK} disabled={busy} onClick={home}>Halaman awal</button>
+          </div>
+          <div className={BAR}>
+            {msg && <p className="text-sm" role="status">{msg}</p>}
+            {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent} onClick={send}>{busy ? "Mengirim…" : sent ? "Sudah terkirim" : "Kirim ke galeri"}</button>}
+            <button className="btn-line w-full" disabled={!photo} onClick={save}>Simpan atau bagikan</button>
+          </div>
         </div>
       )}
-      {view === "gallery" && <Gallery name={name} back={() => setView("home")} />}
-      {zoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-6" onClick={() => setZoom(null)}>
-          <img src={zoom} alt="Contoh kolase" className="h-[85dvh] max-w-full object-contain" />
-        </div>
-      )}
+      {view === "gallery" && <Gallery name={name} zoom={zoom} open={(f) => go("gallery", f)} back={back} />}
+      {zoom && view === "home" && previews[layout] && <Zoom src={previews[layout]} close={back} />}
+      {zoom && view === "result" && photo && <Zoom src={photo.url} close={back} />}
     </main>
   );
 }
