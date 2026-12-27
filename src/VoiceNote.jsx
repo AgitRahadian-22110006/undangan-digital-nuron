@@ -12,6 +12,17 @@ export default function VoiceNote({ value, onChange, disabled, onRecording, onPl
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
   const player = useRef(null);
+  const recorder = useRef(null);
+  const alive = useRef(true);
+
+  // pindah layar saat merekam: matikan mikrofon
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      if (recorder.current?.state === "recording") recorder.current.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (!value) return setUrl("");
@@ -34,17 +45,20 @@ export default function VoiceNote({ value, onChange, disabled, onRecording, onPl
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!alive.current) return stream.getTracks().forEach((t) => t.stop());
       // mp4 didahulukan karena bisa diputar di iPhone maupun Android
       const type = ["audio/mp4", "audio/webm", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported(t));
       const r = new MediaRecorder(stream, { ...(type && { mimeType: type }), audioBitsPerSecond: 48000 });
       const parts = [];
+      recorder.current = r;
       r.ondataavailable = (e) => parts.push(e.data);
       r.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
+        onRecording(false);
+        if (!alive.current) return;
         onChange(new Blob(parts, { type: (r.mimeType || type).split(";")[0] }));
         setRec(null);
         setOpen(false);
-        onRecording(false);
       };
       onRecording(true);
       r.start();

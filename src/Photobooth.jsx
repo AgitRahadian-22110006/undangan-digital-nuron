@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Mic } from "lucide-react";
+import VoiceNote from "./VoiceNote";
 import { invitationData as D } from "./data/invitationData";
 import { boothSupabase as supabase } from "./lib/boothClient";
 import { LAYOUTS, THEMES, FRAMES, compose, cover, shapeD } from "./lib/boothFrames";
@@ -24,15 +26,19 @@ const loadImg = (src) => new Promise((res) => { const i = new Image(); i.onload 
 const BAR = "sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-gold/20 bg-black/70 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md";
 const LINK = "min-h-11 px-3 text-sm underline underline-offset-4 opacity-80 disabled:opacity-40";
 
-async function upload(blob, name) {
+async function upload(blob, name, voice) {
   const who = name.replace(/[^a-z0-9 ]/gi, "").trim().replace(/ +/g, "-").slice(0, 30) || "Tamu";
-  const file = `${Date.now()}_${who}_${Math.random().toString(36).slice(2, 6)}.jpg`;
+  const base = `${Date.now()}_${who}_${Math.random().toString(36).slice(2, 6)}`;
+  const file = `${base}.jpg`;
   const bmp = await createImageBitmap(blob);
   const t = canvas(360, Math.round((360 * bmp.height) / bmp.width));
   t.getContext("2d").drawImage(bmp, 0, 0, t.width, t.height);
   // versi kecil diunggah dulu agar daftar galeri selalu punya thumbnail
-  for (const [path, body] of [[`${D.slug}/thumb/${file}`, await toBlob(t)], [`${D.slug}/${file}`, blob]]) {
-    const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: "image/jpeg", cacheControl: "31536000" });
+  const files = [[`${D.slug}/thumb/${file}`, await toBlob(t)], [`${D.slug}/${file}`, blob]];
+  // voice note bernama sama dengan fotonya, supaya galeri bisa memasangkannya
+  if (voice) files.unshift([`${D.slug}/voice/${base}.${voice.type.split("/")[1]}`, voice]);
+  for (const [path, body] of files) {
+    const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: body.type, cacheControl: "31536000" });
     if (error) throw error;
   }
 }
@@ -51,11 +57,12 @@ function TopBar({ title, onBack }) {
 }
 
 // satu handler saja, supaya sekali ketuk tidak mundur dua layar
-function Zoom({ src, close, note }) {
+function Zoom({ src, close, note, audio }) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center gap-3 bg-black/95 px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))]" onClick={(e) => e.target.tagName !== "IMG" && close()}>
+    <div className="fixed inset-0 z-50 flex flex-col items-center gap-3 bg-black/95 px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))]" onClick={(e) => !["IMG", "AUDIO"].includes(e.target.tagName) && close()}>
       <button className="min-h-11 self-end rounded-full border border-white/60 px-5 text-sm text-white">✕ Tutup</button>
       <img src={src} alt="Foto diperbesar" className="min-h-0 w-full flex-1 object-contain" />
+      {audio && <audio controls src={audio} className="h-11 w-full max-w-md shrink-0" />}
       {note && <p className="text-sm text-white/80">{note}</p>}
     </div>
   );
@@ -83,10 +90,14 @@ function Section({ title, note, children }) {
 
 function Gallery({ name, back, zoom, open }) {
   const [items, setItems] = useState([]);
+  const [voices, setVoices] = useState({});
   const [next, setNext] = useState(0);
   const [more, setMore] = useState(false);
   const [msg, setMsg] = useState("Memuat foto…");
+  const base = (file) => file.replace(/\.\w+$/, "");
   const load = async (offset = 0) => {
+    if (!offset) supabase.storage.from(BUCKET).list(`${D.slug}/voice`, { limit: 1000, sortBy: { column: "name", order: "desc" } })
+      .then(({ data }) => data && setVoices(Object.fromEntries(data.map((v) => [base(v.name), v.name]))));
     const { data, error } = await supabase.storage.from(BUCKET).list(D.slug, { limit: 60, offset, sortBy: { column: "name", order: "desc" } });
     if (error) return setMsg("Galeri belum bisa dimuat. Periksa sinyal, lalu muat ulang.");
     const files = data.filter((f) => f.id);
@@ -117,7 +128,8 @@ function Gallery({ name, back, zoom, open }) {
       <p className="text-sm opacity-80">{msg}</p>
       <div className="columns-3 gap-2">
         {items.map((f) => (
-          <button key={f.name} onClick={() => open(f.name)} className="mb-2 block w-full break-inside-avoid">
+          <button key={f.name} onClick={() => open(f.name)} className="relative mb-2 block w-full break-inside-avoid">
+            {voices[base(f.name)] && <span className="absolute right-1 top-1 rounded-full bg-black/70 p-1.5 text-gold-lt"><Mic size={12} aria-label="Ada voice note" /></span>}
             <img src={publicUrl(`${D.slug}/thumb/${f.name}`)} alt="" loading="lazy" className="w-full rounded-lg" />
             <span className="mt-1 block truncate text-xs opacity-70">{f.name.split("_")[1]?.replace(/-/g, " ")}</span>
           </button>
@@ -130,7 +142,7 @@ function Gallery({ name, back, zoom, open }) {
           <button className={LINK} onClick={() => load()}>Muat ulang</button>
         </div>
       </div>
-      {typeof zoom === "string" && <Zoom src={publicUrl(`${D.slug}/${zoom}`)} close={back} note="Tekan lama foto untuk menyimpannya" />}
+      {typeof zoom === "string" && <Zoom src={publicUrl(`${D.slug}/${zoom}`)} close={back} note="Tekan lama foto untuk menyimpannya" audio={voices[base(zoom)] && publicUrl(`${D.slug}/voice/${voices[base(zoom)]}`)} />}
     </div>
   );
 }
@@ -154,6 +166,8 @@ export default function Photobooth() {
   const [flash, setFlash] = useState(false);
   const [msg, setMsg] = useState("");
   const [sent, setSent] = useState(false);
+  const [voice, setVoice] = useState(null);
+  const [recording, setRecording] = useState(false);
   const video = useRef(null);
   const run = useRef(0);
   const snaps = useRef([]);
@@ -228,7 +242,7 @@ export default function Photobooth() {
     return () => { stop = true; if (url) URL.revokeObjectURL(url); };
   }, [shots, layout, theme, filter, frame]);
 
-  const open = (next) => { setPhoto(null); setShots(next); setMsg(""); go("result"); };
+  const open = (next) => { setPhoto(null); setVoice(null); setShots(next); setMsg(""); go("result"); };
 
   // dengan timer: semua foto otomatis. Tanpa timer: satu ketukan satu foto
   const shoot = async () => {
@@ -268,8 +282,8 @@ export default function Photobooth() {
 
   const send = async () => {
     setBusy(true); setMsg("");
-    try { await upload(photo.blob, name); setSent(true); setMsg("Foto Anda sudah masuk galeri. Terima kasih!"); }
-    catch { setMsg("Foto gagal terkirim. Simpan dulu, lalu unggah lewat Galeri Tamu."); }
+    try { await upload(photo.blob, name, voice); setSent(true); setMsg(`Foto${voice ? " dan voice note" : ""} Anda sudah masuk galeri. Terima kasih!`); }
+    catch { setMsg(voice ? "Gagal terkirim. Coba lagi, atau hapus voice note lalu kirim foto saja." : "Foto gagal terkirim. Simpan dulu, lalu unggah lewat Galeri Tamu."); }
     setBusy(false);
   };
 
@@ -363,10 +377,11 @@ export default function Photobooth() {
       {view === "result" && (
         <div className="space-y-4">
           <TopBar title="Hasil Foto" onBack={back} />
-          <div className="flex h-[50dvh] items-center justify-center">
+          <div className="flex h-[42dvh] items-center justify-center">
             {photo ? <img src={photo.url} alt="Hasil foto" onClick={() => go("result", true)} className="cursor-pointer rise-in max-h-full max-w-full rounded-lg shadow-2xl" /> : <p className="text-sm">Menyusun foto…</p>}
           </div>
           <p className="text-xs opacity-60">Ketuk foto untuk memperbesar</p>
+          {supabase && <VoiceNote value={voice} onChange={setVoice} disabled={busy || sent} onRecording={setRecording} />}
           <div className="grid grid-cols-4 border-b border-gold/20">
             {["Kolase", "Bingkai", "Warna", "Filter"].map((t, i) => (
               <button key={t} onClick={() => setTab(i)} className={`min-h-11 border-b-2 text-sm ${tab === i ? "border-gold text-gold-lt" : "border-transparent opacity-60"}`}>{t}</button>
@@ -380,7 +395,7 @@ export default function Photobooth() {
           <div className={BAR}>
             {msg && <p className="text-sm" role="status">{msg}</p>}
             <div className={supabase ? "grid grid-cols-2 gap-2" : ""}>
-              {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent} onClick={send}>{busy ? "Mengirim…" : sent ? "Sudah terkirim" : "Kirim ke galeri"}</button>}
+              {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent || recording} onClick={send}>{busy ? "Mengirim…" : sent ? "Sudah terkirim" : voice ? "Kirim foto + suara" : "Kirim ke galeri"}</button>}
               <button className="btn-line w-full" disabled={!photo} onClick={save}>Simpan / bagikan</button>
             </div>
             {supabase && sent && <GalleryButton label="Lihat foto Anda di galeri" disabled={busy} onClick={() => go("gallery")} />}
