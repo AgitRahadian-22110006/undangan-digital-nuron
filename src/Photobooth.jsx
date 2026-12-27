@@ -61,6 +61,18 @@ function Zoom({ src, close, note }) {
   );
 }
 
+function GalleryButton({ label, ...props }) {
+  return (
+    <button className="relative min-h-12 w-full rounded-full border-2 border-gold bg-white px-4 text-base font-semibold text-black shadow-lg shadow-black/40 active:scale-95 disabled:opacity-50" {...props}>
+      🖼️ {label}
+      <span className="absolute -top-1 right-5 flex h-3 w-3" aria-hidden="true">
+        <span className="absolute h-full w-full animate-ping rounded-full bg-gold motion-reduce:animate-none" />
+        <span className="h-3 w-3 rounded-full bg-gold" />
+      </span>
+    </button>
+  );
+}
+
 function Section({ title, note, children }) {
   return (
     <section className="space-y-2">
@@ -318,12 +330,10 @@ export default function Photobooth() {
           <Section title="Nama Anda" note="tampil di galeri">
             <input className="input-lux w-full text-center text-base" aria-label="Nama Anda" placeholder="Tulis nama di sini" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
           </Section>
+          <a href="/" className={`${LINK} inline-flex items-center`}>Buka undangan</a>
           <div className={BAR}>
             <button className="btn-gold w-full" onClick={() => go("camera")}>Mulai foto</button>
-            <div className="flex justify-center gap-4">
-              {supabase && <button className={LINK} onClick={() => go("gallery")}>Galeri tamu</button>}
-              <a href="/" className={`${LINK} inline-flex items-center`}>Buka undangan</a>
-            </div>
+            {supabase && <GalleryButton label="Lihat galeri tamu" onClick={() => go("gallery")} />}
           </div>
         </div>
       )}
@@ -373,8 +383,11 @@ export default function Photobooth() {
           </div>
           <div className={BAR}>
             {msg && <p className="text-sm" role="status">{msg}</p>}
-            {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent} onClick={send}>{busy ? "Mengirim…" : sent ? "Sudah terkirim" : "Kirim ke galeri"}</button>}
-            <button className="btn-line w-full" disabled={!photo} onClick={save}>Simpan atau bagikan</button>
+            <div className={supabase ? "grid grid-cols-2 gap-2" : ""}>
+              {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent} onClick={send}>{busy ? "Mengirim…" : sent ? "Terkirim ✓" : "Kirim ke galeri"}</button>}
+              <button className="btn-line w-full" disabled={!photo} onClick={save}>Simpan / bagikan</button>
+            </div>
+            {supabase && <GalleryButton label={sent ? "Lihat foto Anda di galeri" : "Lihat foto di galeri"} disabled={busy} onClick={() => go("gallery")} />}
           </div>
         </div>
       )}
