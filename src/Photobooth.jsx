@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invitationData as D } from "./data/invitationData";
-import { supabase } from "./lib/supabaseClient";
+import { boothSupabase as supabase } from "./lib/boothClient";
 
 const BUCKET = "photobooth";
 const THEMES = [["Navy", "#06123d", "#e3c57a"], ["Gading", "#f8f3e6", "#7d5f1d"], ["Marun", "#4a1216", "#efd195"]];
