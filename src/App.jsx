@@ -5,9 +5,10 @@ import {
 } from "lucide-react";
 import { invitationData as D } from "./data/invitationData";
 import { supabase } from "./lib/supabaseClient";
+import VoiceNote from "./VoiceNote";
 
 const SLUG = D.slug || "demo";
-const COLS = "id, guest_name, recipient_name, attendance, guest_total, message, created_at";
+const COLS = "id, guest_name, recipient_name, attendance, guest_total, message, created_at, voice_path";
 
 // foto halaman depan (file ada di public/images)
 const COVER_PHOTOS = [
@@ -21,6 +22,7 @@ const thumb = (src) => src.replace("/images/", "/images/thumb/");
 const norm = (r) => ({
   id: r.id, name: r.guest_name, attendance: r.attendance,
   guestTotal: r.guest_total, message: r.message,
+  voice: r.voice_path && supabase.storage.from("voice-notes").getPublicUrl(r.voice_path).data.publicUrl,
 });
 
 function remaining(target) {
@@ -217,6 +219,9 @@ export default function App() {
   const [loadingW, setLoadingW] = useState(true);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [voice, setVoice] = useState(null);
+  const [recording, setRecording] = useState(false);
+  const recordingRef = useRef(false);
   const [form, setForm] = useState({ name: "", attendance: "Hadir", guestTotal: "1", message: "" });
 
   useEffect(() => {
@@ -295,6 +300,18 @@ export default function App() {
     if (playing) { a.pause(); setPlaying(false); } else playMusic();
   };
 
+  // musik latar dibisukan saat merekam atau memutar voice note
+  const voices = () => [...document.querySelectorAll("audio[data-voice]")];
+  const hush = (on) => { if (audioRef.current) audioRef.current.muted = on; };
+  const playVoice = (e) => { voices().forEach((a) => a !== e.target && a.pause()); hush(true); };
+  const stopVoice = () => hush(recordingRef.current || voices().some((a) => !a.paused));
+  const onRecording = (on) => {
+    recordingRef.current = on;
+    setRecording(on);
+    if (on) voices().forEach((a) => a.pause());
+    hush(on);
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     const name = form.name.trim(), message = form.message.trim(), total = Number(form.guestTotal);
@@ -304,13 +321,24 @@ export default function App() {
     if (form.attendance === "Hadir" && total < 1) return setNotice({ ok: false, text: "Jumlah tamu minimal 1 jika Anda hadir." });
     if (!supabase) return setNotice({ ok: false, text: "Fitur ucapan sedang tidak aktif." });
     setSending(true); setNotice(null);
+    let voice_path;
+    if (voice) {
+      voice_path = `${SLUG}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${voice.type.split("/")[1]}`;
+      const up = await supabase.storage.from("voice-notes").upload(voice_path, voice);
+      if (up.error) {
+        console.error(up.error); setSending(false);
+        return setNotice({ ok: false, text: "Voice note gagal diunggah. Coba lagi, atau hapus rekaman lalu kirim tanpa voice note." });
+      }
+    }
     const { data, error } = await supabase.from("rsvp_wishes").insert({
       wedding_slug: SLUG, guest_name: name, recipient_name: guest,
       attendance: form.attendance, guest_total: total, message,
+      ...(voice_path && { voice_path }),
     }).select(COLS).single();
     setSending(false);
     if (error) { console.error(error); return setNotice({ ok: false, text: "Maaf, ucapan belum berhasil dikirim. Silakan coba lagi." }); }
     setWishes((p) => [norm(data), ...p]);
+    setVoice(null);
     setForm({ name: "", attendance: "Hadir", guestTotal: "1", message: "" });
     setNotice({ ok: true, text: "Terima kasih, ucapan Anda berhasil dikirim." });
   };
@@ -508,8 +536,9 @@ export default function App() {
                 </select>
                 <input className="input-lux" type="number" inputMode="numeric" min="0" max="10" placeholder="Jumlah tamu" value={form.guestTotal} disabled={sending} onChange={(e) => setForm({ ...form, guestTotal: e.target.value })} />
                 <textarea className="input-lux min-h-32 resize-none" placeholder="Tulis ucapan dan doa" value={form.message} disabled={sending} onChange={(e) => setForm({ ...form, message: e.target.value })} />
+                <VoiceNote value={voice} onChange={setVoice} disabled={sending} onRecording={onRecording} onPlay={playVoice} onStop={stopVoice} />
                 {notice && <p className={`rounded-xl px-4 py-3 text-sm ${notice.ok ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300"}`}>{notice.text}</p>}
-                <button type="submit" disabled={sending} className="btn-gold w-full disabled:opacity-60"><Send size={15} />{sending ? "Mengirim..." : "Kirim Ucapan"}</button>
+                <button type="submit" disabled={sending || recording} className="btn-gold w-full disabled:opacity-60"><Send size={15} />{sending ? "Mengirim..." : "Kirim Ucapan"}</button>
               </form>
 
               <div className="reveal frame rounded-3xl bg-ink/60 p-6 md:p-8">
@@ -523,6 +552,7 @@ export default function App() {
                           <span className="rounded-full border border-gold/40 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold">{w.attendance}</span>
                         </div>
                         <p className="mt-2 text-sm leading-7 text-white/75">{w.message}</p>
+                        {w.voice && <audio data-voice controls preload="none" src={w.voice} onPlay={playVoice} onPause={stopVoice} className="mt-3 h-10 w-full" />}
                       </div>
                     )) : <p className="text-white/55">Belum ada ucapan. Jadilah yang pertama mengirim doa.</p>}
                 </div>
