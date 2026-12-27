@@ -63,12 +63,8 @@ function Zoom({ src, close, note }) {
 
 function GalleryButton({ label, ...props }) {
   return (
-    <button className="relative min-h-12 w-full rounded-full border-2 border-gold bg-white px-4 text-base font-semibold text-black shadow-lg shadow-black/40 active:scale-95 disabled:opacity-50" {...props}>
-      🖼️ {label}
-      <span className="absolute -top-1 right-5 flex h-3 w-3" aria-hidden="true">
-        <span className="absolute h-full w-full animate-ping rounded-full bg-gold motion-reduce:animate-none" />
-        <span className="h-3 w-3 rounded-full bg-gold" />
-      </span>
+    <button className="min-h-12 w-full rounded-full border border-gold bg-[#f8f3e6] px-4 font-serif text-lg tracking-wide text-ink shadow-lg shadow-black/30 active:scale-95 disabled:opacity-50" {...props}>
+      {label}
     </button>
   );
 }
@@ -384,10 +380,10 @@ export default function Photobooth() {
           <div className={BAR}>
             {msg && <p className="text-sm" role="status">{msg}</p>}
             <div className={supabase ? "grid grid-cols-2 gap-2" : ""}>
-              {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent} onClick={send}>{busy ? "Mengirim…" : sent ? "Terkirim ✓" : "Kirim ke galeri"}</button>}
+              {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent} onClick={send}>{busy ? "Mengirim…" : sent ? "Sudah terkirim" : "Kirim ke galeri"}</button>}
               <button className="btn-line w-full" disabled={!photo} onClick={save}>Simpan / bagikan</button>
             </div>
-            {supabase && <GalleryButton label={sent ? "Lihat foto Anda di galeri" : "Lihat foto di galeri"} disabled={busy} onClick={() => go("gallery")} />}
+            {supabase && sent && <GalleryButton label="Lihat foto Anda di galeri" disabled={busy} onClick={() => go("gallery")} />}
           </div>
         </div>
       )}
