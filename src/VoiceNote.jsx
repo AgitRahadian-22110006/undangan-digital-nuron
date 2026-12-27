@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, Square, Trash2 } from "lucide-react";
+import { Mic, RotateCcw, Square, Trash2 } from "lucide-react";
 
 const MAX = 60; // detik
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export default function VoiceNote({ value, onChange, disabled, onRecording, onPlay, onStop }) {
+  const [open, setOpen] = useState(false); // panel siap rekam
+  const [opening, setOpening] = useState(false); // menunggu izin mikrofon
   const [rec, setRec] = useState(null);
   const [sec, setSec] = useState(0);
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
-  const opening = useRef(false);
+  const player = useRef(null);
 
   useEffect(() => {
     if (!value) return setUrl("");
@@ -26,8 +29,7 @@ export default function VoiceNote({ value, onChange, disabled, onRecording, onPl
   }, [rec]);
 
   const start = async () => {
-    if (opening.current) return;
-    opening.current = true;
+    setOpening(true);
     setErr("");
     let stream;
     try {
@@ -41,6 +43,7 @@ export default function VoiceNote({ value, onChange, disabled, onRecording, onPl
         stream.getTracks().forEach((t) => t.stop());
         onChange(new Blob(parts, { type: (r.mimeType || type).split(";")[0] }));
         setRec(null);
+        setOpen(false);
         onRecording(false);
       };
       onRecording(true);
@@ -49,26 +52,59 @@ export default function VoiceNote({ value, onChange, disabled, onRecording, onPl
     } catch {
       stream?.getTracks().forEach((t) => t.stop());
       onRecording(false);
-      setErr("Mikrofon tidak bisa dibuka. Buka lewat Chrome atau Safari, atau kirim tanpa voice note.");
+      setErr("Mikrofon tidak bisa dibuka. Izinkan mikrofon di Chrome atau Safari, atau kirim tanpa voice note.");
     }
-    opening.current = false;
+    setOpening(false);
   };
 
+  // hapus rekaman; again = true langsung kembali ke panel siap rekam
+  const remove = (again) => {
+    player.current?.pause();
+    onChange(null);
+    setOpen(again);
+  };
+
+  const small = "btn-line w-full px-3! disabled:opacity-60";
+
   return (
-    <div className="rounded-2xl border border-gold/30 bg-white/5 p-3 text-center">
-      {url ? (
-        <div className="flex items-center gap-2">
-          <audio data-voice controls src={url} onPlay={onPlay} onPause={onStop} className="h-11 min-w-0 flex-1" />
-          <button type="button" aria-label="Hapus rekaman" disabled={disabled} onClick={(e) => { e.currentTarget.previousSibling.pause(); onChange(null); }} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/40 text-gold">
-            <Trash2 size={16} />
+    <div className="space-y-3 rounded-2xl border border-gold/30 bg-white/5 p-4 text-center">
+      {rec ? (
+        <>
+          <p className="flex items-center justify-center gap-2 text-sm text-white">
+            <span className="h-2.5 w-2.5 rounded-full bg-red-500" />Sedang merekam
+          </p>
+          <p className="font-serif text-4xl tabular-nums text-gold-lt">{clock(sec)}</p>
+          <p className="text-xs text-white/60">Maksimal {clock(MAX)}</p>
+          <button type="button" onClick={() => rec.stop()} className="btn-line w-full bg-gold! text-ink!">
+            <Square size={14} />Selesai merekam
           </button>
-        </div>
+        </>
+      ) : url ? (
+        <>
+          <p className="text-xs text-white/70">Dengarkan dulu sebelum mengirim</p>
+          <audio ref={player} data-voice controls src={url} onPlay={onPlay} onPause={onStop} className="h-11 w-full" />
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={disabled} onClick={() => remove(true)} className={small}><RotateCcw size={14} />Ulangi</button>
+            <button type="button" disabled={disabled} onClick={() => remove(false)} className={small}><Trash2 size={14} />Hapus</button>
+          </div>
+        </>
+      ) : open ? (
+        <>
+          <p className="text-sm leading-6 text-white/75">Tekan tombol di bawah jika sudah siap bicara. Jika diminta, izinkan mikrofon.</p>
+          <button type="button" disabled={disabled || opening} onClick={start} className={small}>
+            <Mic size={15} />{opening ? "Membuka mikrofon..." : "Mulai merekam"}
+          </button>
+          <button type="button" disabled={opening} onClick={() => { setOpen(false); setErr(""); }} className="min-h-11 px-4 text-sm text-white/70 underline underline-offset-4">Batal</button>
+        </>
       ) : (
-        <button type="button" disabled={disabled} onClick={rec ? () => rec.stop() : start} className="btn-line w-full">
-          {rec ? <><Square size={14} />Selesai ({sec}/{MAX} dtk)</> : <><Mic size={15} />Rekam voice note</>}
-        </button>
+        <>
+          <button type="button" disabled={disabled} onClick={() => setOpen(true)} className={small}>
+            <Mic size={15} />Tambah voice note
+          </button>
+          <p className="text-xs text-white/60">Boleh dilewati</p>
+        </>
       )}
-      <p className="mt-2 text-xs text-white/60">{err || (url ? "Voice note siap dikirim" : "Boleh dilewati. Maksimal 60 detik.")}</p>
+      {err && <p className="text-xs text-red-300">{err}</p>}
     </div>
   );
 }
