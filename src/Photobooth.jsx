@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invitationData as D } from "./data/invitationData";
 import { boothSupabase as supabase } from "./lib/boothClient";
+import { LAYOUTS, THEMES, FRAMES, compose, cover, shapeD } from "./lib/boothFrames";
 
 const BUCKET = "photobooth";
 const NO_CAM = "Kamera tidak bisa dibuka. Izinkan akses kamera, buka di Chrome/Safari, atau pakai foto dari HP.";
@@ -9,17 +10,6 @@ const canvas = (width, height) => Object.assign(document.createElement("canvas")
 const toBlob = (c) => new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
 const publicUrl = (p) => supabase.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
 
-// kotak foto: [x, y, lebar, tinggi] pada kanvas selebar 1080
-const grid = (cols, rows, w, h, x0 = 48, y0 = 48) => Array.from({ length: cols * rows }, (_, i) => [x0 + (i % cols) * (w + 24), y0 + Math.floor(i / cols) * (h + 24), w, h]);
-const LAYOUTS = [
-  { name: "Potret", h: 1620, slots: grid(1, 1, 984, 1236) },
-  { name: "Polaroid", h: 1360, slots: grid(1, 1, 940, 940, 70, 70) },
-  { name: "Strip 3", h: 2400, slots: grid(1, 3, 984, 656) },
-  { name: "Strip 4", h: 2400, slots: grid(1, 4, 984, 500) },
-  { name: "Kolase 4", h: 1620, slots: grid(2, 2, 480, 600) },
-  { name: "Editorial", h: 1620, slots: [[48, 48, 984, 800], ...grid(2, 1, 480, 400, 48, 872)] },
-];
-const THEMES = [["Navy", "#06123d", "#e3c57a"], ["Gading", "#f8f3e6", "#7d5f1d"], ["Marun", "#4a1216", "#efd195"], ["Hitam", "#0d0d0d", "#f2f2f2"], ["Sage", "#3d4c40", "#eadfbf"]];
 // [nama, filter pratinjau CSS, olah piksel (ctx.filter tidak didukung semua HP)]
 const FILTERS = [
   ["Asli", "none", null],
@@ -30,42 +20,6 @@ const FILTERS = [
 ];
 const SAMPLES = ["w21", "w18", "w22", "w20"].map((n) => `/images/thumb/${n}.jpeg`);
 const loadImg = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-
-// isi kotak penuh (potong tengah)
-function cover(x, img, dx, dy, dw, dh) {
-  const w = img.videoWidth || img.width, h = img.videoHeight || img.height;
-  const s = Math.max(dw / w, dh / h), sw = dw / s, sh = dh / s;
-  x.drawImage(img, (w - sw) / 2, (h - sh) / 2, sw, sh, dx, dy, dw, dh);
-}
-
-async function compose(shots, layout, [, bg, fg], [, , fx], scale = 1) {
-  await document.fonts?.load('112px "Great Vibes"').catch(() => {});
-  const H = layout.h, c = canvas(1080 * scale, H * scale), x = c.getContext("2d");
-  x.scale(scale, scale);
-  x.fillStyle = bg; x.fillRect(0, 0, 1080, H);
-  layout.slots.forEach(([sx, sy, sw, sh], n) => {
-    const img = shots[n % shots.length];
-    if (img) cover(x, img, sx, sy, sw, sh);
-    else { x.fillStyle = "#8887"; x.fillRect(sx, sy, sw, sh); }
-    if (!fx) return;
-    const d = x.getImageData(sx * scale, sy * scale, sw * scale, sh * scale), p = d.data;
-    for (let i = 0; i < p.length; i += 4) [p[i], p[i + 1], p[i + 2]] = fx(p[i], p[i + 1], p[i + 2]);
-    x.putImageData(d, sx * scale, sy * scale);
-  });
-  const diamond = (a, b, r) => { x.beginPath(); x.moveTo(a, b - r); x.lineTo(a + r, b); x.lineTo(a, b + r); x.lineTo(a - r, b); x.fill(); };
-  x.strokeStyle = x.fillStyle = fg;
-  x.lineWidth = 4; x.strokeRect(18, 18, 1044, H - 36);
-  x.lineWidth = 1.5; x.strokeRect(30, 30, 1020, H - 60);
-  layout.slots.forEach((s) => x.strokeRect(...s));
-  [[24, 24], [1056, 24], [24, H - 24], [1056, H - 24]].forEach(([a, b]) => diamond(a, b, 16));
-  const top = Math.max(...layout.slots.map(([, y, , h]) => y + h)), f = H - top;
-  x.textAlign = "center";
-  x.font = "26px Montserrat, sans-serif"; x.fillText("T H E   W E D D I N G   O F", 540, top + f * 0.22);
-  x.font = '112px "Great Vibes", cursive'; x.fillText(D.meta.shareNames, 540, top + f * 0.58, 940);
-  x.fillRect(340, top + f * 0.68, 170, 2); x.fillRect(570, top + f * 0.68, 170, 2); diamond(540, top + f * 0.68 + 1, 9);
-  x.font = "30px Montserrat, sans-serif"; x.fillText(D.event.akad.dayDate.toUpperCase(), 540, top + f * 0.84);
-  return c;
-}
 
 async function upload(blob, name) {
   const who = name.replace(/[^a-z0-9 ]/gi, "").trim().replace(/ +/g, "-").slice(0, 30) || "Tamu";
@@ -146,6 +100,7 @@ export default function Photobooth() {
   const [theme, setTheme] = useState(0);
   const [filter, setFilter] = useState(0);
   const [timer, setTimer] = useState(0);
+  const [frame, setFrame] = useState(1);
   const [facing, setFacing] = useState("user");
   const [previews, setPreviews] = useState([]);
   const [zoom, setZoom] = useState(null);
@@ -159,7 +114,7 @@ export default function Photobooth() {
   const [sent, setSent] = useState(false);
   const video = useRef(null);
   const L = LAYOUTS[layout];
-  const [, , slotW, slotH] = L.slots[Math.min(taken, L.slots.length - 1)];
+  const [, , slotW, slotH, shape] = L.slots[Math.min(taken, L.slots.length - 1)];
 
   // contoh tiap kolase memakai foto prewedding
   useEffect(() => {
@@ -169,12 +124,14 @@ export default function Photobooth() {
       const list = [];
       for (const [i, l] of LAYOUTS.entries()) {
         const order = [...imgs.slice(i % 4), ...imgs.slice(0, i % 4)];
-        list.push((await compose(order, l, THEMES[theme], FILTERS[0], 0.25)).toDataURL("image/jpeg", 0.8));
+        list.push((await compose(order, l, THEMES[theme], FILTERS[0], 0.35, FRAMES[frame])).toDataURL("image/jpeg", 0.85));
+        if (stop) return;
+        setPreviews([...list]);
       }
       if (!stop) setPreviews(list);
     });
     return () => { stop = true; };
-  }, [view, theme]);
+  }, [view, theme, frame]);
 
   useEffect(() => {
     if (view !== "camera") return;
@@ -194,14 +151,14 @@ export default function Photobooth() {
   useEffect(() => {
     if (!shots.length) return;
     let stop = false, url;
-    compose(shots, LAYOUTS[layout], THEMES[theme], FILTERS[filter]).then(toBlob).then((blob) => {
+    compose(shots, LAYOUTS[layout], THEMES[theme], FILTERS[filter], 1, FRAMES[frame]).then(toBlob).then((blob) => {
       if (stop) return;
       url = URL.createObjectURL(blob);
       setPhoto({ blob, url });
       setSent(false); setMsg("");
     });
     return () => { stop = true; if (url) URL.revokeObjectURL(url); };
-  }, [shots, layout, theme, filter]);
+  }, [shots, layout, theme, filter, frame]);
 
   const open = (list) => { setPhoto(null); setShots(list); setMsg(""); setView("result"); };
 
@@ -253,6 +210,7 @@ export default function Photobooth() {
       </div>
     </div>
   );
+  const frames = chips(FRAMES.map((n) => [n]), frame, setFrame);
   const themes = chips(THEMES, theme, setTheme, ([, background, color]) => ({ background, color }));
 
   return (
@@ -263,7 +221,7 @@ export default function Photobooth() {
           <h1 className="font-script gold-text py-2 text-6xl">{D.meta.shareNames}</h1>
           <p className="text-xs uppercase tracking-[.2em]">{D.event.akad.dayDate}</p>
           <h2 className="font-serif pt-2 text-2xl text-gold-lt">Pilih gaya kolase</h2>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="scroll-slim grid max-h-[55dvh] grid-cols-3 gap-2 overflow-y-auto p-1">
             {LAYOUTS.map((l, i) => (
               <button key={l.name} onClick={() => (layout === i ? setZoom(previews[i]) : setLayout(i))} className={`rounded-xl border p-1.5 ${layout === i ? "border-gold bg-white/10 ring-2 ring-gold/60" : "border-gold/20"}`}>
                 <span className="flex h-36 items-center justify-center">{previews[i] && <img src={previews[i]} alt={`Contoh ${l.name}`} className="max-h-full max-w-full rounded" />}</span>
@@ -273,6 +231,7 @@ export default function Photobooth() {
             ))}
           </div>
           <p className="text-[11px] opacity-60">Ketuk lagi pilihan Anda untuk memperbesar contoh</p>
+          {frames}
           {themes}
           <input className="input-lux text-center" placeholder="Nama kamu" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn-gold w-full" onClick={() => setView("camera")}>Mulai Foto</button>
@@ -283,9 +242,15 @@ export default function Photobooth() {
       {view === "camera" && (
         <div className="space-y-3">
           <p className="text-xs uppercase tracking-[.25em] text-gold">{L.name} · Foto {Math.min(taken + 1, L.slots.length)} / {L.slots.length}</p>
-          <div className="frame overflow-hidden rounded-2xl p-1.5">
+          <div className="frame mx-auto overflow-hidden rounded-2xl p-1.5" style={{ width: `min(100%, calc(60dvh * ${slotW / slotH}))` }}>
             <div className="relative overflow-hidden rounded-xl">
               <video ref={video} autoPlay playsInline muted style={{ aspectRatio: slotW / slotH, filter: FILTERS[filter][1] }} className={`w-full bg-black object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
+              {shape && (
+                <svg viewBox={`0 0 ${slotW} ${slotH}`} className="pointer-events-none absolute inset-0 h-full w-full">
+                  <path d={`M0 0H${slotW}V${slotH}H0Z${shapeD(shape, 0, 0, slotW, slotH)}`} fill="#000b" fillRule="evenodd" />
+                  <path d={shapeD(shape, 0, 0, slotW, slotH)} fill="none" stroke="#e3c57a" strokeWidth="6" />
+                </svg>
+              )}
               {tick > 0 && <span className="legible absolute inset-0 grid place-items-center text-8xl font-bold text-white">{tick}</span>}
               {flash && <span className="absolute inset-0 bg-white" />}
             </div>
@@ -307,6 +272,7 @@ export default function Photobooth() {
         <div className="space-y-3">
           {photo ? <img src={photo.url} alt="Hasil foto" className="rise-in mx-auto max-h-[60dvh] max-w-full rounded-lg shadow-2xl" /> : <p>Menyusun foto…</p>}
           {chips(LAYOUTS.map((l) => [l.name]), layout, setLayout)}
+          {frames}
           {themes}
           {chips(FILTERS, filter, setFilter)}
           {supabase && <button className="btn-gold w-full disabled:opacity-50" disabled={!photo || busy || sent} onClick={send}>{busy ? "Mengirim…" : sent ? "Sudah terkirim" : "Kirim ke Galeri"}</button>}
