@@ -13,7 +13,7 @@ export const invitationData = {
     },
 
     bride: {
-      fullName: "Saripah Noer Sahara, S.Pd",
+      fullName: "Saripah Noer Sahara",
       nickName: "Saripah",
       father: "Alm. Bapak Effendy Hasim",
       mother: "Ibu Ade Rosmawati",
