@@ -76,7 +76,7 @@ export const invitationData = {
       title: "Lamaran",
       date: "Langkah Serius",
       description:
-        "Dengan restu keluarga, kami memantapkan hati untuk melangkah ke hubungan yang lebih serius.",
+        "Dengan restu Keluarga, kami memantapkan hati untuk melangkah ke hubungan yang lebih serius.",
     },
     {
       title: "Menikah",
